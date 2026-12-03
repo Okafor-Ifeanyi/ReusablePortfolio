@@ -25,7 +25,8 @@ export async function generateMetadata({
 
   const summary = portfolio.hero?.subheadline ?? portfolio.hero?.bio ?? null
   const description = summary ? truncate(summary.replace(/\s+/g, ' ').trim(), 160) : undefined
-  const image = portfolio.hero?.avatarUrl ?? portfolio.user.avatarUrl ?? undefined
+  // Link previews (WhatsApp, LinkedIn, X) show the IF brand mark, not the profile photo
+  const image = { url: '/og-image.png', width: 1200, height: 630, alt: 'IF logo' }
 
   return {
     title,
@@ -34,13 +35,13 @@ export async function generateMetadata({
       title,
       description,
       type: 'profile',
-      images: image ? [image] : undefined,
+      images: [image],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title,
       description,
-      images: image ? [image] : undefined,
+      images: [image],
     },
   }
 }

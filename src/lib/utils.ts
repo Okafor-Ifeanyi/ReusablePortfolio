@@ -37,20 +37,38 @@ export function durationStartTime(duration: string | null | undefined): number |
 }
 
 /**
- * Orders projects oldest-first along their timeline. Entries with no parseable
- * duration keep their existing relative order and sit at the end, so a project
- * that simply hasn't been dated yet doesn't jump to the front.
+ * Orders projects for display: featured projects first, then newest-first
+ * along their timeline. Entries with no parseable duration keep their existing
+ * relative order and sit at the end (within their featured group), so a
+ * project that simply hasn't been dated yet doesn't jump to the front.
  */
-export function sortByTimeline<T extends { duration: string | null }>(items: T[]): T[] {
+export function sortByTimeline<T extends { duration: string | null; featured?: boolean }>(items: T[]): T[] {
   return items
     .map((item, index) => ({ item, index, time: durationStartTime(item.duration) }))
     .sort((a, b) => {
+      const featured = Number(!!b.item.featured) - Number(!!a.item.featured)
+      if (featured !== 0) return featured
       if (a.time === null && b.time === null) return a.index - b.index
       if (a.time === null) return 1
       if (b.time === null) return -1
-      return a.time - b.time || a.index - b.index
+      return b.time - a.time || a.index - b.index
     })
     .map(({ item }) => item)
+}
+
+/**
+ * Orders experience entries newest-first: current roles on top, then by
+ * start date (latest first), with the later end date breaking ties.
+ */
+export function sortExperiencesNewestFirst<
+  T extends { startDate: Date; endDate: Date | null; isCurrent: boolean }
+>(items: T[]): T[] {
+  const end = (e: T) => (e.isCurrent || !e.endDate ? Infinity : e.endDate.getTime())
+  return [...items].sort((a, b) => {
+    const current = Number(b.isCurrent) - Number(a.isCurrent)
+    if (current !== 0) return current
+    return b.startDate.getTime() - a.startDate.getTime() || end(b) - end(a)
+  })
 }
 
 /**

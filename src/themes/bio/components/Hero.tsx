@@ -13,6 +13,10 @@ const SP = "cubic-bezier(0.34,1.4,0.64,1)";
 const CYCLE_MS   = 3000;
 const CURTAIN_MS = 550;
 const CURTAIN_E  = "cubic-bezier(0.65,0,0.35,1)";
+/* Brief pause with the brackets shut before they part on the next headline */
+const HOLD_MS    = 120;
+/* First reveal waits for the brackets' entrance slide to land */
+const REVEAL_DELAY_MS = 900;
 
 export default function Hero({
   hero,
@@ -51,26 +55,28 @@ export default function Hero({
   const rotating  = headlines.length > 1 ? headlines : [headlines[0] ?? "Fullstack Developer"];
 
   const [index,  setIndex]  = useState(0);
-  const [closed, setClosed] = useState(false);
+  // Starts closed: the brackets meet over the headline, then part to reveal it
+  const [closed, setClosed] = useState(true);
   const rowRef      = useRef<HTMLDivElement>(null);
   const leftRef     = useRef<HTMLSpanElement>(null);
   const rightRef    = useRef<HTMLSpanElement>(null);
   const headlineRef = useRef<HTMLDivElement>(null);
   const [travel, setTravel] = useState({ left: 0, right: 0 });
 
-  /* How far each curtain must slide to meet at the headline's centre. Measured
-     from the live layout so it stays correct across breakpoints and font sizes,
-     and only while open — measuring mid-sweep would compound the offsets. */
+  /* How far each curtain must slide to meet at the headline's centre. Uses
+     layout offsets, which ignore transforms, so it reads the same whether the
+     brackets are open, closed or mid-sweep. (Measuring with
+     getBoundingClientRect while a sweep was still running returned the
+     moving position, which shrank the travel to ~0 after the first cycle and
+     left the brackets standing still.) */
   useLayoutEffect(() => {
     const measure = () => {
-      if (closed) return;
       const head = headlineRef.current, l = leftRef.current, r = rightRef.current;
       if (!head || !l || !r) return;
-      const h = head.getBoundingClientRect();
-      const centre = h.left + h.width / 2;
+      const centre = head.offsetLeft + head.offsetWidth / 2;
       const next = {
-        left:  Math.max(0, centre - l.getBoundingClientRect().right),
-        right: Math.max(0, r.getBoundingClientRect().left - centre),
+        left:  Math.max(0, centre - (l.offsetLeft + l.offsetWidth)),
+        right: Math.max(0, r.offsetLeft - centre),
       };
       // Bail on no-op updates so an observer callback can't re-trigger itself
       setTravel((prev) =>
@@ -83,23 +89,31 @@ export default function Hero({
     if (rowRef.current) observer.observe(rowRef.current);
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [closed, rotating.length]);
+  }, [rotating.length]);
 
-  /* Close → swap headline while hidden → open again */
+  /* Open once the entrance settles, then (with 2+ headlines) keep cycling:
+     close → swap the headline while hidden → open on the next one */
   useEffect(() => {
-    if (rotating.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setClosed(false);
+      return;
+    }
 
     let swapTimer: ReturnType<typeof setTimeout>;
-    const cycle = setInterval(() => {
-      setClosed(true);
-      swapTimer = setTimeout(() => {
-        setIndex((i) => (i + 1) % rotating.length);
-        setClosed(false);
-      }, CURTAIN_MS);
-    }, CYCLE_MS);
+    let cycle: ReturnType<typeof setInterval>;
+    const reveal = setTimeout(() => {
+      setClosed(false);
+      if (rotating.length < 2) return;
+      cycle = setInterval(() => {
+        setClosed(true);
+        swapTimer = setTimeout(() => {
+          setIndex((i) => (i + 1) % rotating.length);
+          setClosed(false);
+        }, CURTAIN_MS + HOLD_MS);
+      }, CYCLE_MS);
+    }, REVEAL_DELAY_MS);
 
-    return () => { clearInterval(cycle); clearTimeout(swapTimer); };
+    return () => { clearTimeout(reveal); clearInterval(cycle); clearTimeout(swapTimer); };
   }, [rotating.length]);
 
   const bio       = hero?.bio       ?? null;

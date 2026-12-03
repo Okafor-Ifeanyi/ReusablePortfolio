@@ -22,8 +22,18 @@ export async function upsertHero(formData: FormData) {
   const portfolioId = await requirePortfolioId()
 
   const yearsRaw = formData.get('yearsExperience') as string
+
+  // Rotating titles arrive as one field per row; stored newline-separated in
+  // `headline`, which the theme splits back into the list it cycles through.
+  const titles = formData
+    .getAll('headlineTitle')
+    .map((v) => String(v).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  const headline = titles.length > 0 ? titles.join('\n') : ((formData.get('headline') as string) ?? '').trim()
+  if (!headline) throw new Error('Add at least one title')
+
   const data = {
-    headline: formData.get('headline') as string,
+    headline,
     subheadline: (formData.get('subheadline') as string) || null,
     bio: (formData.get('bio') as string) || null,
     avatarUrl: (formData.get('avatarUrl') as string) || null,
@@ -42,4 +52,5 @@ export async function upsertHero(formData: FormData) {
   })
 
   revalidatePath('/dashboard/hero')
+  revalidatePath('/[username]', 'page')
 }

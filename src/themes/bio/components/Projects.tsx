@@ -61,11 +61,16 @@ function ProjectCard({
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={panelId}
-        className="group w-full text-left flex items-start sm:items-center justify-between gap-4 py-6 sm:py-8 px-0 sm:px-4 cursor-pointer rounded-sm
+        className="group relative w-full text-left flex items-start sm:items-center justify-between gap-4 py-6 sm:py-8 px-0 sm:px-4 cursor-pointer rounded-sm
           transition-colors duration-300 hover:bg-light-text/3 dark:hover:bg-dark-text/3 active:bg-light-text/6 dark:active:bg-dark-text/6
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-text dark:focus-visible:outline-dark-text"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 min-w-0 flex-1">
+        {/* Hover cue: the row content eases right. Transform only (no padding
+            change), so nothing reflows. Tailwind's hover variants only fire on
+            devices that can hover, so touch is unaffected. */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 min-w-0 flex-1
+          transition-transform duration-300 ease-out group-hover:translate-x-3 sm:group-aria-expanded:translate-x-3
+          motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:sm:group-aria-expanded:translate-x-0">
           <div className="min-w-0">
             <h3
               className="text-light-text dark:text-dark-text transition-opacity duration-300 group-hover:opacity-70"

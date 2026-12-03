@@ -138,7 +138,7 @@ export default function Home({ portfolio }: ThemeProps) {
   const data = portfolio ? serialize(portfolio) : null;
 
   return (
-    <main data-theme="bio" className="relative overflow-x-hidden">
+    <main data-theme="bio" className="relative overflow-x-clip">
       <ThemeProvider>
         <Navbar name={data?.fullName ?? null} />
         <Hero

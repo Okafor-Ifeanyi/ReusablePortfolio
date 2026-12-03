@@ -17,15 +17,37 @@ function TechTag({ label }: { label: string }) {
   );
 }
 
-function ProjectCard({ project, index, visible }: { project: BioProject; index: number; visible: boolean }) {
-  const [expanded, setExpanded] = useState(false);
+function ProjectCard({
+  project, index, visible, expanded, onToggle,
+}: {
+  project: BioProject; index: number; visible: boolean; expanded: boolean; onToggle: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // When this row opens and the one above it closes, the page shifts up.
+  // Once the swap settles, bring this row's title back into view.
+  useEffect(() => {
+    if (!expanded) return;
+    const t = setTimeout(() => {
+      const el = cardRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bio-nav-h")) || 64;
+      if (top < nav + 80 || top > window.innerHeight * 0.6) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 480);
+    return () => clearTimeout(t);
+  }, [expanded]);
   const points = project.description ? toBulletPoints(project.description) : [];
   const panelId = `project-panel-${project.id}`;
 
   return (
     <div
+      ref={cardRef}
       className="border-b border-light-border/40 dark:border-dark-border/40"
       style={{
+        scrollMarginTop: "calc(var(--bio-nav-h, 64px) + 96px)",
         opacity: visible ? undefined : 0,
         animation: visible
           ? `bio-fade-up 0.65s ${E} ${0.1 + index * 0.08}s both`
@@ -36,7 +58,7 @@ function ProjectCard({ project, index, visible }: { project: BioProject; index: 
           hover-to-open), so rows never open and shift while the cursor passes. */}
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={panelId}
         className="group w-full text-left flex items-start sm:items-center justify-between gap-4 py-6 sm:py-8 px-0 sm:px-4 cursor-pointer rounded-sm
@@ -255,6 +277,8 @@ function ProjectCard({ project, index, visible }: { project: BioProject; index: 
 export default function Projects({ projects }: { projects: BioProject[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
+  // Accordion: opening a project closes whichever one was open
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -274,7 +298,7 @@ export default function Projects({ projects }: { projects: BioProject[] }) {
       className="bg-light-bg dark:bg-dark-bg transition-colors duration-300 py-16"
     >
       <div className="max-w-360 mx-auto px-6 sm:px-10 lg:px-15">
-        <div className="mb-6 sm:mb-8">
+        <div className="bio-section-title bg-light-bg dark:bg-dark-bg transition-colors duration-300 py-2 mb-4 sm:mb-6">
           <h2
             className="text-light-text dark:text-dark-text tracking-design"
             style={{
@@ -289,7 +313,14 @@ export default function Projects({ projects }: { projects: BioProject[] }) {
 
         <div className="flex flex-col px-0 sm:px-4">
           {projects.map((project, i) => (
-            <ProjectCard key={project.id} project={project} index={i} visible={visible} />
+            <ProjectCard
+              key={project.id}
+              project={project}
+              index={i}
+              visible={visible}
+              expanded={openId === project.id}
+              onToggle={() => setOpenId((cur) => (cur === project.id ? null : project.id))}
+            />
           ))}
         </div>
       </div>

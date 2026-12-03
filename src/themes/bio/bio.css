@@ -55,3 +55,10 @@
 [data-theme="bio"] .project-card:hover::after { width: 100%; }
 
 [data-theme="bio"] .skills-scroll::-webkit-scrollbar { display: none; }
+
+/* Section titles halt under the sticky header while their section scrolls */
+[data-theme="bio"] .bio-section-title {
+  position: sticky;
+  top: var(--bio-nav-h, 64px);
+  z-index: 40;
+}

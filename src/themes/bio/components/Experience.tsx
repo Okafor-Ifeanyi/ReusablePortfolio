@@ -28,7 +28,7 @@ export default function Experience({ experiences }: { experiences: BioExperience
     >
       <div className="max-w-360 mx-auto px-6 sm:px-10 lg:px-15">
         <h2
-          className="text-light-text dark:text-dark-text mb-6 sm:mb-8"
+          className="bio-section-title bg-light-bg dark:bg-dark-bg transition-colors duration-300 py-2 text-light-text dark:text-dark-text mb-6 sm:mb-8"
           style={{
             fontSize: "clamp(28px, 7vw, 48px)", lineHeight: "130%", fontWeight: 400,
             opacity: visible ? undefined : 0,

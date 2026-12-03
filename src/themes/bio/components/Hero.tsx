@@ -63,12 +63,14 @@ export default function Hero({
   const headlineRef = useRef<HTMLDivElement>(null);
   const [travel, setTravel] = useState({ left: 0, right: 0 });
 
-  /* How far each curtain must slide to meet at the headline's centre. Uses
-     layout offsets, which ignore transforms, so it reads the same whether the
-     brackets are open, closed or mid-sweep. (Measuring with
-     getBoundingClientRect while a sweep was still running returned the
-     moving position, which shrank the travel to ~0 after the first cycle and
-     left the brackets standing still.) */
+  /* How far each curtain must slide to meet at the headline's centre.
+     Measured on the brackets' OUTER spans, which share an offset parent with
+     the headline and never take the sweep transform, using layout offsets
+     (transform-independent), so the result is the same open, closed or
+     mid-sweep. The outer spans carry the entrance animation's transform,
+     which makes them the offset parent of the inner span, so the inner
+     span can't be measured directly: its offsetLeft would be 0, sending the
+     left bracket too far and leaving the right one still. */
   useLayoutEffect(() => {
     const measure = () => {
       const head = headlineRef.current, l = leftRef.current, r = rightRef.current;
@@ -180,6 +182,7 @@ export default function Hero({
               className="flex flex-row items-center justify-center gap-1.5 sm:gap-3 w-full"
             >
               <span
+                ref={leftRef}
                 className="text-light-muted dark:text-dark-muted leading-none shrink-0"
                 style={{
                   fontSize: "clamp(30px, 8vw, 61px)", lineHeight: 1, fontWeight: 400,
@@ -189,7 +192,6 @@ export default function Hero({
               >
                 {/* Inner span carries the sweep, so it doesn't fight the entrance transform */}
                 <span
-                  ref={leftRef}
                   className="inline-block"
                   style={{
                     transform: closed ? `translateX(${travel.left}px)` : "translateX(0)",
@@ -242,6 +244,7 @@ export default function Hero({
               </div>
 
               <span
+                ref={rightRef}
                 className="text-light-muted dark:text-dark-muted leading-none shrink-0"
                 style={{
                   fontSize: "clamp(30px, 8vw, 61px)", lineHeight: 1, fontWeight: 400,
@@ -250,7 +253,6 @@ export default function Hero({
                 }}
               >
                 <span
-                  ref={rightRef}
                   className="inline-block"
                   style={{
                     transform: closed ? `translateX(-${travel.right}px)` : "translateX(0)",

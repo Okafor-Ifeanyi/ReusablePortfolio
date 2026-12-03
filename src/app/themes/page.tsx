@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { THEME_REGISTRY } from '@/lib/themes'
+import { THEME_REGISTRY, isThemeUnderRepair } from '@/lib/themes'
+import { RepairBadge } from '@/components/UnderRepair'
 
 export default function ThemesPage() {
   const slugs = Object.keys(THEME_REGISTRY)
@@ -12,7 +13,17 @@ export default function ThemesPage() {
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {slugs.map((slug) => (
+        {slugs.map((slug) => isThemeUnderRepair(slug) ? (
+          <div
+            key={slug}
+            aria-disabled
+            className="block border border-dashed border-gray-200 rounded-xl p-6 opacity-70 cursor-not-allowed"
+          >
+            <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">theme</p>
+            <p className="text-xl font-semibold capitalize">{slug}</p>
+            <RepairBadge className="mt-3" />
+          </div>
+        ) : (
           <Link
             key={slug}
             href={`/themes/${slug}`}

@@ -8,6 +8,8 @@ import { ImageUpload } from '@/app/(dashboard)/components/ImageUpload'
 import { FileUpload } from '@/app/(dashboard)/components/FileUpload'
 import { useFormDraft } from '@/lib/hooks/useFormDraft'
 import { DraftBanner } from '@/app/(dashboard)/components/DraftBanner'
+import { TitleListEditor } from '@/app/(dashboard)/components/TitleListEditor'
+import { splitLines } from '@/lib/utils'
 
 type Hero = PortfolioData['hero']
 
@@ -36,17 +38,14 @@ export default function HeroForm({ hero }: { hero: Hero }) {
       {hasDraft && <DraftBanner onDiscard={clearDraft} />}
       <form key={revision} onSubmit={handleSubmit} onChange={onFormChange} className="flex flex-col gap-5">
       <div>
-        <label className={label}>Headline <span className="text-red-400">*</span></label>
-        <textarea
-          name="headline"
-          required
-          rows={3}
-          defaultValue={field('headline', hero?.headline ?? '')}
-          placeholder={"e.g. Fullstack Developer\nSystems Architect\nOpen Source Maintainer"}
-          className={`${input} resize-none`}
+        <label className={label}>Rotating titles <span className="text-red-400">*</span></label>
+        <TitleListEditor
+          name="headlineTitle"
+          defaultValue={splitLines(hero?.headline)}
+          placeholder="e.g. Fullstack Engineer"
         />
         <p className="text-xs text-gray-400 mt-1">
-          One per line. Add several and they cycle behind the closing brackets; a single line stays put.
+          Shown between the &lt; /&gt; brackets. With two or more, the brackets close like a curtain and reopen on the next title, in this order. The first title is also used in the browser tab title.
         </p>
       </div>
 

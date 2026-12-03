@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>IF</title>
+  <!-- Ink tile from the BIO palette; monogram built on an 8px stroke grid so it stays crisp at 16px -->
+  <rect width="64" height="64" rx="14" fill="#05050D"/>
+  <g fill="#FCFCFF">
+    <!-- I -->
+    <rect x="12" y="16" width="8" height="32"/>
+    <!-- F: stem, cap arm, mid arm -->
+    <rect x="28" y="16" width="8" height="32"/>
+    <rect x="28" y="16" width="24" height="8"/>
+    <rect x="28" y="28" width="16" height="8"/>
+    <!-- Cursor block: the developer's caret, sitting where the F leaves space -->
+    <rect x="44" y="40" width="8" height="8" opacity="0.5"/>
+  </g>
+</svg>

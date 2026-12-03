@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "./theme.provider";
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
@@ -9,10 +9,24 @@ export default function Navbar({ name }: { name: string | null }) {
   const { theme, toggleTheme } = useTheme();
   const [loaded, setLoaded] = useState(false);
 
+  const headerRef = useRef<HTMLElement>(null);
+
   useEffect(() => { setLoaded(true); }, []);
+
+  // Section titles stick just below the header, so share its live height
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--bio-nav-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <header
+      ref={headerRef}
       className="sticky top-0 z-50 bg-light-bg dark:bg-dark-bg backdrop-blur-sm transition-colors duration-300"
       style={{
         opacity: loaded ? undefined : 0,

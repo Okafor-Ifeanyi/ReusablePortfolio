@@ -17,82 +17,148 @@ function TechTag({ label }: { label: string }) {
   );
 }
 
-function ProjectCard({ project, index, visible }: { project: BioProject; index: number; visible: boolean }) {
-  const [pinned, setPinned] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const expanded = pinned || hovered;
+function ProjectCard({
+  project, index, visible, expanded, onToggle,
+}: {
+  project: BioProject; index: number; visible: boolean; expanded: boolean; onToggle: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // When this row opens and the one above it closes, the page shifts up.
+  // Once the swap settles, bring this row's title back into view.
+  useEffect(() => {
+    if (!expanded) return;
+    const t = setTimeout(() => {
+      const el = cardRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bio-nav-h")) || 64;
+      if (top < nav + 80 || top > window.innerHeight * 0.6) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 480);
+    return () => clearTimeout(t);
+  }, [expanded]);
   const points = project.description ? toBulletPoints(project.description) : [];
-
-  useEffect(() => () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); }, []);
-
-  // Hover-to-open for mouse only; touch devices keep tap-to-toggle.
-  // A short delay avoids opening every row the cursor sweeps across.
-  const handlePointerEnter = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    hoverTimer.current = setTimeout(() => setHovered(true), 150);
-  };
-  const handlePointerLeave = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    setHovered(false);
-  };
+  const panelId = `project-panel-${project.id}`;
 
   return (
     <div
-      className="group border-b border-light-border/40 dark:border-dark-border/40 cursor-pointer"
-      onClick={() => setPinned(!pinned)}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
+      ref={cardRef}
+      className="border-b border-light-border/40 dark:border-dark-border/40"
       style={{
+        scrollMarginTop: "calc(var(--bio-nav-h, 64px) + 96px)",
         opacity: visible ? undefined : 0,
         animation: visible
           ? `bio-fade-up 0.65s ${E} ${0.1 + index * 0.08}s both`
           : "none",
       }}
     >
-      {/* Collapsed row */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between py-6 sm:py-8 px-0 sm:px-4 gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h3
-            className="text-light-text dark:text-dark-text group-hover:opacity-70 transition-opacity duration-200"
-            style={{ fontSize: "clamp(24px, 6vw, 36px)", lineHeight: "130%", fontWeight: 400 }}
-          >
-            {project.title}
-          </h3>
-          {project.subtitle && (
-            <p
-              className="text-light-muted dark:text-dark-muted mt-1"
-              style={{ fontSize: "15px" }}
+      {/* Collapsed row — the whole row is one button. Click/tap only (no
+          hover-to-open), so rows never open and shift while the cursor passes. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        className="group w-full text-left flex items-start sm:items-center justify-between gap-4 py-6 sm:py-8 px-0 sm:px-4 cursor-pointer rounded-sm
+          transition-colors duration-300 hover:bg-light-text/3 dark:hover:bg-dark-text/3 active:bg-light-text/6 dark:active:bg-dark-text/6
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-text dark:focus-visible:outline-dark-text"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 min-w-0 flex-1">
+          <div className="min-w-0">
+            <h3
+              className="text-light-text dark:text-dark-text transition-opacity duration-300 group-hover:opacity-70"
+              style={{ fontSize: "clamp(24px, 6vw, 36px)", lineHeight: "130%", fontWeight: 400 }}
             >
-              {truncate(project.subtitle, 50)}
-            </p>
-          )}
+              {project.title}
+              {project.featured && (
+                <span
+                  className="ml-3 align-middle inline-flex items-center px-2 py-0.5 rounded-xs border border-light-text/40 dark:border-dark-text/40 text-light-muted dark:text-dark-muted"
+                  style={{ fontSize: "12px", letterSpacing: "0.08em", lineHeight: "150%" }}
+                >
+                  FEATURED
+                </span>
+              )}
+            </h3>
+            {project.subtitle && (
+              <p
+                className="text-light-muted dark:text-dark-muted mt-1"
+                style={{ fontSize: "15px" }}
+              >
+                {truncate(project.subtitle, 50)}
+              </p>
+            )}
+            {/* Touch screens have no hover cue, so spell out that the row opens */}
+            <span
+              className="sm:hidden inline-flex items-center gap-1 mt-2 text-light-text/70 dark:text-dark-text/70 underline underline-offset-4 decoration-dotted"
+              style={{ fontSize: "14px" }}
+            >
+              {expanded ? "Tap to close" : "Tap to view details"}
+            </span>
+          </div>
+
+          {/* Tag set stays the same open or closed, so the row never reflows */}
+          <div className="hidden sm:flex flex-wrap justify-end items-center gap-2.5">
+            {project.skills.slice(0, 7).map((skill) => (
+              <TechTag key={skill} label={skill} />
+            ))}
+            {project.skills.length > 7 && (
+              <span
+                className="inline-flex items-center px-2 py-1 text-light-muted dark:text-dark-muted whitespace-nowrap"
+                style={{ fontSize: "14px", letterSpacing: "0.05em", lineHeight: "150%" }}
+              >
+                +{project.skills.length - 7} more
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap justify-start sm:justify-end items-center gap-2 sm:gap-2.5">
-          {(expanded ? project.skills : project.skills.slice(0, 7)).map((skill) => (
-            <TechTag key={skill} label={skill} />
-          ))}
-          {!expanded && project.skills.length > 7 && (
-            <span
-              className="inline-flex items-center px-2 py-1 text-light-muted dark:text-dark-muted whitespace-nowrap"
-              style={{ fontSize: "14px", letterSpacing: "0.05em", lineHeight: "150%" }}
-            >
-              +{project.skills.length - 7} more
-            </span>
-          )}
-        </div>
-      </div>
+        {/* Plus that turns into a minus: a clear "this opens" cue on every screen */}
+        <span
+          aria-hidden
+          className="relative shrink-0 mt-1 sm:mt-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-light-text/40 dark:border-dark-text/40 text-light-text dark:text-dark-text
+            transition-colors duration-300 group-hover:border-light-text dark:group-hover:border-dark-text"
+        >
+          <span
+            className="absolute left-1/2 top-1/2 w-4 h-px bg-current"
+            style={{ transform: "translate(-50%, -50%)" }}
+          />
+          <span
+            className="absolute left-1/2 top-1/2 w-4 h-px bg-current"
+            style={{
+              transform: `translate(-50%, -50%) rotate(${expanded ? 0 : 90}deg)`,
+              transition: `transform 0.45s ${E}`,
+            }}
+          />
+        </span>
+      </button>
 
       {/* Expanded panel */}
+      {/* Height eases open via grid rows; the content glides up and fades in
+          just behind it, and on close fades out first so nothing pops. */}
       <div
-        className={`grid transition-all duration-500 ease-in-out ${
-          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
+        id={panelId}
+        role="region"
+        aria-label={`${project.title} details`}
+        inert={!expanded}
+        className="grid"
+        style={{
+          gridTemplateRows: expanded ? "1fr" : "0fr",
+          transition: `grid-template-rows ${expanded ? "0.6s" : "0.45s"} ${E}`,
+        }}
       >
-        <div className="overflow-hidden">
-          <div className="flex flex-col md:flex-row gap-6 md:gap-8 px-0 sm:px-4 pt-2 pb-10 sm:pb-12">
+        <div className="overflow-hidden min-h-0">
+          <div
+            className="flex flex-col md:flex-row gap-6 md:gap-8 px-0 sm:px-4 pt-2 pb-10 sm:pb-12"
+            style={{
+              opacity: expanded ? 1 : 0,
+              transform: expanded ? "translateY(0)" : "translateY(-12px)",
+              transition: expanded
+                ? `opacity 0.45s ease 0.12s, transform 0.6s ${E} 0.08s`
+                : `opacity 0.2s ease, transform 0.3s ease`,
+            }}
+          >
             {/* Cover image */}
             <div className="relative w-full md:w-105 aspect-video rounded-lg shrink-0 overflow-hidden border border-light-border/20 dark:border-dark-border/20">
               {project.coverImageUrl ? (
@@ -180,7 +246,6 @@ function ProjectCard({ project, index, visible }: { project: BioProject; index: 
                 {project.url && (
                   <a
                     href={project.url}
-                    onClick={(e) => e.stopPropagation()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center px-5 sm:px-6 py-3 bg-light-text dark:bg-dark-text text-light-bg dark:text-dark-bg rounded-sm font-power transition-opacity hover:opacity-80"
@@ -192,7 +257,6 @@ function ProjectCard({ project, index, visible }: { project: BioProject; index: 
                 {project.repoUrl && (
                   <a
                     href={project.repoUrl}
-                    onClick={(e) => e.stopPropagation()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center px-5 sm:px-6 py-3 border border-light-text dark:border-dark-text text-light-text dark:text-dark-text rounded-sm font-power transition-opacity hover:opacity-70"
@@ -213,6 +277,8 @@ function ProjectCard({ project, index, visible }: { project: BioProject; index: 
 export default function Projects({ projects }: { projects: BioProject[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
+  // Accordion: opening a project closes whichever one was open
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -232,7 +298,7 @@ export default function Projects({ projects }: { projects: BioProject[] }) {
       className="bg-light-bg dark:bg-dark-bg transition-colors duration-300 py-16"
     >
       <div className="max-w-360 mx-auto px-6 sm:px-10 lg:px-15">
-        <div className="mb-6 sm:mb-8">
+        <div className="bio-section-title bg-light-bg dark:bg-dark-bg transition-colors duration-300 py-2 mb-4 sm:mb-6">
           <h2
             className="text-light-text dark:text-dark-text tracking-design"
             style={{
@@ -247,7 +313,14 @@ export default function Projects({ projects }: { projects: BioProject[] }) {
 
         <div className="flex flex-col px-0 sm:px-4">
           {projects.map((project, i) => (
-            <ProjectCard key={project.id} project={project} index={i} visible={visible} />
+            <ProjectCard
+              key={project.id}
+              project={project}
+              index={i}
+              visible={visible}
+              expanded={openId === project.id}
+              onToggle={() => setOpenId((cur) => (cur === project.id ? null : project.id))}
+            />
           ))}
         </div>
       </div>

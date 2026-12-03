@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getPortfolioByUsername } from "@/lib/queries/portfolio";
 import AllProjectsView from "@/themes/lota/components/AllProjectsView";
 import { brandingProjects, webAppsProjects } from "@/themes/lota/data";
+import { isThemeUnderRepair } from "@/lib/themes";
+import { UnderRepair } from "@/components/UnderRepair";
 
 export default async function ProjectsPage({
   params,
@@ -12,6 +14,8 @@ export default async function ProjectsPage({
 }) {
   const { username } = await params;
   const { type } = await searchParams;
+
+  if (isThemeUnderRepair("lota")) return <UnderRepair themeName="Lota" />;
 
   // const portfolio = await getPortfolioByUsername(username);
   // if (!portfolio) notFound();

@@ -8,7 +8,7 @@ import Footer from "./components/Footer";
 import { ThemeProvider } from "./components/theme.provider";
 import type { ThemeProps } from "@/lib/themes";
 import type { PortfolioData } from "@/lib/queries/portfolio";
-import { sortByTimeline } from "@/lib/utils";
+import { sortByTimeline, sortExperiencesNewestFirst } from "@/lib/utils";
 import "./bio.css";
 
 // Serialisable shapes passed to client components (no Date objects)
@@ -63,7 +63,7 @@ function fmt(date: Date): string {
 }
 
 function serialize(portfolio: PortfolioData) {
-  const experiences: BioExperience[] = portfolio.experiences.map((e) => ({
+  const experiences: BioExperience[] = sortExperiencesNewestFirst(portfolio.experiences).map((e) => ({
     id: e.id,
     role: e.role,
     company: e.company,
@@ -138,7 +138,7 @@ export default function Home({ portfolio }: ThemeProps) {
   const data = portfolio ? serialize(portfolio) : null;
 
   return (
-    <main data-theme="bio" className="relative overflow-x-hidden">
+    <main data-theme="bio" className="relative overflow-x-clip">
       <ThemeProvider>
         <Navbar name={data?.fullName ?? null} />
         <Hero

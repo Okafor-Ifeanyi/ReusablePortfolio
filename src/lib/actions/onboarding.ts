@@ -3,8 +3,11 @@
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
+import { isThemeUnderRepair } from '@/lib/themeStatus'
 
 export async function selectTheme(themeSlug: string) {
+  if (isThemeUnderRepair(themeSlug)) throw new Error('This theme is under repair. Please pick another one.')
+
   const { userId } = await auth()
   if (!userId) redirect('/login')
 

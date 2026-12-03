@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { THEME_REGISTRY } from '@/lib/themes'
+import { THEME_REGISTRY, isThemeUnderRepair } from '@/lib/themes'
+import { UnderRepair } from '@/components/UnderRepair'
 
 export default async function ThemePreviewPage({
   params,
@@ -10,6 +11,7 @@ export default async function ThemePreviewPage({
   const ThemeComponent = THEME_REGISTRY[slug]
 
   if (!ThemeComponent) notFound()
+  if (isThemeUnderRepair(slug)) return <UnderRepair themeName={slug[0].toUpperCase() + slug.slice(1)} />
 
   return <ThemeComponent />
 }

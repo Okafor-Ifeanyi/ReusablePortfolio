@@ -2,7 +2,8 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPortfolioByUsername } from '@/lib/queries/portfolio'
-import { THEME_REGISTRY } from '@/lib/themes'
+import { THEME_REGISTRY, isThemeUnderRepair } from '@/lib/themes'
+import { UnderRepair } from '@/components/UnderRepair'
 import { splitLines, truncate } from '@/lib/utils'
 
 // Deduplicate the lookup between generateMetadata and the page render
@@ -53,6 +54,8 @@ export default async function UsernamePage({
   const portfolio = await getPortfolio(username)
 
   if (!portfolio) notFound()
+
+  if (isThemeUnderRepair(portfolio.theme.slug)) return <UnderRepair themeName={portfolio.theme.name} />
 
   const ThemeComponent = THEME_REGISTRY[portfolio.theme.slug]
 

@@ -2,6 +2,8 @@
 
 import { useTransition } from 'react'
 import { selectTheme } from '@/lib/actions/onboarding'
+import { isThemeUnderRepair } from '@/lib/themeStatus'
+import { RepairBadge } from '@/components/UnderRepair'
 
 function ThemeCard({
   slug,
@@ -18,23 +20,26 @@ function ThemeCard({
   onSelect: () => void
   pending: boolean
 }) {
+  const underRepair = isThemeUnderRepair(slug)
   return (
     <button
       onClick={onSelect}
-      disabled={pending}
-      className="group text-left w-full flex flex-col rounded-2xl overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-200 disabled:opacity-60"
+      disabled={pending || underRepair}
+      title={underRepair ? `${name} is under repair` : undefined}
+      className="group relative text-left disabled:cursor-not-allowed w-full flex flex-col rounded-2xl overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-200 disabled:opacity-60"
     >
+      {underRepair && <RepairBadge className="absolute top-4 right-4 z-10" />}
       {/* Preview */}
-      <div className="w-full" style={{ height: '260px' }}>
+      <div className={`w-full ${underRepair ? 'grayscale opacity-50' : ''}`} style={{ height: '260px' }}>
         {preview}
       </div>
       {/* Label */}
       <div className="px-6 py-5 flex items-center justify-between bg-white/5 group-hover:bg-white/8 transition-colors">
         <div>
           <p className="text-white font-medium text-[16px]">{name}</p>
-          <p className="text-white/40 text-sm mt-0.5">{desc}</p>
+          <p className="text-white/40 text-sm mt-0.5">{underRepair ? 'Under repair, back soon' : desc}</p>
         </div>
-        <span className="text-white/30 group-hover:text-white/70 transition-colors text-lg">→</span>
+        <span hidden={underRepair} className="text-white/30 group-hover:text-white/70 transition-colors text-lg">→</span>
       </div>
     </button>
   )

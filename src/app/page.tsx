@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { RepairBadge } from '@/components/UnderRepair'
 
 function useDarkMode() {
   const [dark, setDark] = useState(true)
@@ -225,7 +226,10 @@ export default function LandingPage() {
                     </div>
                   ))}
                 </div>
-                <span className="text-[10px] font-medium text-white/20 uppercase tracking-widest">Lota theme</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-medium text-white/20 uppercase tracking-widest">Lota theme</span>
+                  <RepairBadge />
+                </div>
               </div>
             </div>
           </div>
@@ -310,7 +314,10 @@ export default function LandingPage() {
                 </p>
               </div>
               <div className="p-6 flex flex-col gap-3">
-                <h3 className="text-[17px] font-semibold">Lota</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-[17px] font-semibold">Lota</h3>
+                  <RepairBadge />
+                </div>
                 <p className="text-gray-500 dark:text-white/40 text-sm leading-relaxed">
                   A bold, expressive layout for designers and creatives. Feature branding work, pitchdecks, and case studies in a high-impact format.
                 </p>

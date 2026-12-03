@@ -65,15 +65,9 @@ function ProjectCard({
           transition-colors duration-300 hover:bg-light-text/3 dark:hover:bg-dark-text/3 active:bg-light-text/6 dark:active:bg-dark-text/6
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-text dark:focus-visible:outline-dark-text"
       >
-        {/* Hover cue: a thin bar grows on the left while the row content eases
-            right. Transform only (no padding change), so nothing reflows. Tailwind's
-            hover variants only fire on devices that can hover, so touch is unaffected. */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute left-0 top-5 bottom-5 sm:top-6 sm:bottom-6 w-0.5 rounded-full bg-light-text dark:bg-dark-text origin-center scale-y-0 opacity-0
-            transition-[transform,opacity] duration-300 ease-out group-hover:scale-y-100 group-hover:opacity-100 sm:group-aria-expanded:scale-y-100 sm:group-aria-expanded:opacity-100
-            motion-reduce:transition-none"
-        />
+        {/* Hover cue: the row content eases right. Transform only (no padding
+            change), so nothing reflows. Tailwind's hover variants only fire on
+            devices that can hover, so touch is unaffected. */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 min-w-0 flex-1
           transition-transform duration-300 ease-out group-hover:translate-x-3 sm:group-aria-expanded:translate-x-3
           motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:sm:group-aria-expanded:translate-x-0">

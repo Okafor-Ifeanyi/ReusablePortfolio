@@ -56,7 +56,7 @@ export default function HeroForm({ hero }: { hero: Hero }) {
 
       <div>
         <label className={label}>Bio</label>
-        <textarea name="bio" rows={4} defaultValue={field('bio', hero?.bio ?? '')} placeholder="Tell visitors about yourself..." className={`${input} resize-none`} />
+        <textarea name="bio" rows={8} defaultValue={field('bio', hero?.bio ?? '')} placeholder="Tell visitors about yourself. One paragraph per line; the first line also shows in the hero." className={`${input} resize-none`} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

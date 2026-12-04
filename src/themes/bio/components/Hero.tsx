@@ -123,7 +123,9 @@ export default function Hero({
   const ctaHref   = hero?.ctaUrl    ?? "#projects";
   const cvUrl     = hero?.cvUrl     ?? null;
 
-  const fullBio = bio ? truncate(bio, 100) : null;
+  // The bio can hold several paragraphs (one per line); the hero types out only the first
+  const firstPara = splitLines(bio)[0] ?? null;
+  const fullBio = firstPara ? truncate(firstPara, 140) : null;
   const [typedBio, setTypedBio] = useState("");
 
   useEffect(() => {

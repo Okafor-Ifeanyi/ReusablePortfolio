@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import type { BioHero } from "../index";
+import { splitLines } from "@/lib/utils";
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
 
@@ -54,6 +55,7 @@ export default function AboutMe({
 
   const name      = fullName        ?? "Portfolio";
   const bio       = hero?.bio       ?? null;
+  const paragraphs = splitLines(bio);
   const avatarUrl = hero?.avatarUrl ?? null;
   const quote     = hero?.subheadline ?? null;
   const words     = quote ? quote.split(" ") : [];
@@ -187,12 +189,15 @@ export default function AboutMe({
                     animation: a("bio-scale-up", "0.9s", `${0.25 + words.length * 0.045}s`),
                   }}
                 >
-                  <p
-                    className="text-light-muted dark:text-dark-muted font-power flex-1"
+                  {/* One paragraph per line of the bio, spaced like a short letter */}
+                  <div
+                    className="text-light-muted dark:text-dark-muted font-power flex-1 flex flex-col gap-4"
                     style={{ fontSize: "clamp(16px, 4vw, 20px)", lineHeight: "150%", fontWeight: 400 }}
                   >
-                    {bio}
-                  </p>
+                    {paragraphs.map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                  </div>
                   <div className="flex justify-end">
                     <cite
                       className="text-light-text dark:text-dark-text not-italic font-power tracking-design"

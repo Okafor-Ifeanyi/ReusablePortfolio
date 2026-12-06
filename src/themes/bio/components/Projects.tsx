@@ -107,8 +107,8 @@ function useInView<T extends Element>() {
  * like a book page, uncovering the next one underneath. It plays only while
  * `playing` (on screen, or hovered for rows); otherwise it rests on the first
  * slide. Images hold for SLIDE_MS; a video plays through once and then hands
- * over (a lone video loops). It plays the same with Reduce Motion on, as the
- * hero does (candidate's choice).
+ * over (a lone video loops). Design rule: animations run for every visitor;
+ * OS settings such as Reduce Motion are not used to switch them off.
  */
 function Slides({
   media, title, playing, dots = false, zoom = false,
@@ -184,7 +184,7 @@ function Slides({
     });
   }, [live, index, turning]);
 
-  const zoomCls = zoom ? " transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none" : "";
+  const zoomCls = zoom ? " transition-transform duration-700 ease-out group-hover:scale-[1.03]" : "";
 
   return (
     <>
@@ -549,10 +549,10 @@ function ProjectRow({
             devices that can hover, so touch screens keep the plain row. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
         >
           {project.media.length > 0 ? (
-            <span className="absolute inset-0 scale-110 group-hover:scale-100 transition-transform duration-1000 ease-out motion-reduce:transition-none">
+            <span className="absolute inset-0 scale-110 group-hover:scale-100 transition-transform duration-1000 ease-out">
               <Slides media={project.media} title={project.title} playing={hovered} />
             </span>
           ) : (
@@ -562,7 +562,7 @@ function ProjectRow({
         </span>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 min-w-0 flex-1
-          transition-transform duration-300 ease-out group-hover:translate-x-3 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
+          transition-transform duration-300 ease-out group-hover:translate-x-3">
           <div className="flex items-center gap-4 sm:gap-6 min-w-0">
             {/* The preview is visible before any click */}
             <Preview
@@ -686,8 +686,7 @@ function ViewTabs({
         <span
           aria-hidden
           className="absolute inset-y-0 left-0 rounded-full bg-light-text/90 dark:bg-dark-text/90 backdrop-blur-md
-            shadow-[inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-1px_1px_rgba(0,0,0,0.25),0_4px_14px_-4px_rgba(0,0,0,0.35)]
-            motion-reduce:transition-none"
+            shadow-[inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-1px_1px_rgba(0,0,0,0.25),0_4px_14px_-4px_rgba(0,0,0,0.35)]"
           style={{ width: pill.w, transform: `translateX(${pill.x}px)`, transition: `transform 0.45s ${E}, width 0.45s ${E}` }}
         />
       )}

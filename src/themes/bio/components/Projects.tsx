@@ -6,8 +6,8 @@ import { isVideoUrl, videoPoster } from "@/lib/media";
 import type { BioProject } from "../index";
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
-/** How many projects the "Best work" view shows as large preview cards */
-const BEST_COUNT = 4;
+/** Only used when no project is marked Featured: how many of the newest to show instead */
+const BEST_FALLBACK = 4;
 /** Rows shown per step in the list views before "Show more" */
 const PAGE = 8;
 
@@ -33,11 +33,11 @@ const VIEWS: { key: ViewKey; label: string; match: (p: BioProject) => boolean }[
   { key: "oss", label: "Open source", match: (p) => (p.projectType ?? "").toLowerCase() === "open source" },
 ];
 
-/** Featured projects first (in timeline order), topped up with the newest others */
+/** "Best work" = the projects marked Featured in the dashboard (all of them, in
+    timeline order). With none marked, the newest few stand in so the tab isn't empty. */
 function pickBest(projects: BioProject[]) {
   const featured = projects.filter((p) => p.featured);
-  const rest = projects.filter((p) => !p.featured);
-  return [...featured, ...rest].slice(0, BEST_COUNT);
+  return featured.length > 0 ? featured : projects.slice(0, BEST_FALLBACK);
 }
 
 const initials = (title: string) =>
@@ -648,7 +648,7 @@ export default function Projects({ projects }: { projects: BioProject[] }) {
   const views = VIEWS
     .map((v) => ({ ...v, items: v.key === "best" ? best : projects.filter(v.match) }))
     // Hide views with nothing in them, so every tab leads somewhere
-    .filter((v) => v.items.length > 0 && !(v.key === "all" && projects.length <= BEST_COUNT));
+    .filter((v) => v.items.length > 0 && !(v.key === "all" && projects.length <= best.length));
   const current = views.find((v) => v.key === view) ?? views[0];
   const items = current.key === "best" ? current.items : current.items.slice(0, shown);
   const left = current.items.length - items.length;

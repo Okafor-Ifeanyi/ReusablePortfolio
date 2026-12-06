@@ -152,7 +152,7 @@ export default function Home({ portfolio }: ThemeProps) {
           __html: `try{if(sessionStorage.getItem(${JSON.stringify(SPLASH_KEY)}))document.documentElement.dataset.splashSeen="1"}catch(e){}`,
         }}
       />
-      <Splash name={data?.fullName ?? null} />
+      <Splash name={data?.fullName ?? null} photo={data?.hero?.avatarUrl ?? null} />
       <ThemeProvider>
         <Navbar name={data?.fullName ?? null} />
         <Hero

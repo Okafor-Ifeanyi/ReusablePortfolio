@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { SPLASH_KEY, markSplashDone } from "../splash";
 
 /*
- * Splash screen: the brand mark builds itself stroke by stroke, then the
- * hero's bracket curtain parts on "Hi, I'm <name>", and the whole panel lifts
- * away to reveal the page. Shown once per browser session; a tap, click or key
+ * Splash screen: the brand mark builds itself stroke by stroke, the owner's
+ * portrait opens from the centre like the hero's curtain, then the bracket
+ * curtain parts on "Hi, I'm <name>", and the whole panel lifts away to reveal
+ * the page. Shown once per browser session; a tap, click or key
  * skips it. Brand ink (#05050D) in both themes, like the IF. mark itself.
  */
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
 const SP = "cubic-bezier(0.34,1.4,0.64,1)";
 const LIFT_E = "cubic-bezier(0.76,0,0.24,1)";
+/** The hero curtain's in-out ease */
+const CURTAIN_E = "cubic-bezier(0.65,0,0.35,1)";
 /** When the panel starts lifting, and how long the lift takes */
-const EXIT_AT_MS = 2900;
+const EXIT_AT_MS = 3900;
 const LIFT_MS = 900;
 
 /** The monogram: the first two letters of the first name ("Ifeanyi" -> "IF"), as in the brand mark */
@@ -55,8 +59,14 @@ function TextMark({ initials }: { initials: string }) {
   );
 }
 
-export default function Splash({ name }: { name: string | null }) {
+/** When the name line arrives, after the mark (and the portrait, if any) */
+const LINE_AT = (photo: boolean) => (photo ? 1.75 : 1.05);
+
+export default function Splash({ name, photo }: { name: string | null; photo?: string | null }) {
   const fullName = name?.trim() || "";
+  // Fetch the portrait with the page, so it is ready when its curtain opens
+  if (photo) preload(photo, { as: "image", fetchPriority: "high" });
+  const lineAt = LINE_AT(!!photo);
   const initials = monogramOf(fullName);
   const [phase, setPhase] = useState<"show" | "lift" | "gone">("show");
   const lineRef = useRef<HTMLSpanElement>(null);
@@ -120,7 +130,7 @@ export default function Splash({ name }: { name: string | null }) {
     >
       <style>{`
         html[data-splash-seen="1"] #bio-splash { display: none; }
-        .bio-splash-mark { width: clamp(76px, 10vw, 120px); height: auto; overflow: visible; }
+        .bio-splash-mark { width: ${photo ? "clamp(56px, 6vw, 84px)" : "clamp(76px, 10vw, 120px)"}; height: auto; overflow: visible; }
         .bio-splash-textmark { position: relative; display: inline-flex; align-items: flex-end; gap: 0.08em;
           font-family: var(--font-family-power, inherit); font-size: clamp(64px, 9vw, 112px); line-height: 0.8;
           font-weight: 400; letter-spacing: -0.02em; }
@@ -130,11 +140,12 @@ export default function Splash({ name }: { name: string | null }) {
         @keyframes bio-splash-pop { from { transform: scale(0); } to { transform: scale(1); } }
         @keyframes bio-splash-rise { from { transform: translateY(30%); opacity: 0; } to { transform: none; opacity: 1; } }
         @keyframes bio-splash-open { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
+        @keyframes bio-splash-settle { from { transform: scale(1.12); } to { transform: none; } }
         @keyframes bio-splash-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
       `}</style>
 
       <div
-        className="flex flex-col items-center gap-8 sm:gap-10 px-6"
+        className={`flex flex-col items-center px-6 ${photo ? "gap-6 sm:gap-8" : "gap-8 sm:gap-10"}`}
         style={{
           transform: lifting ? "translateY(-8vh)" : "none",
           opacity: lifting ? 0.4 : 1,
@@ -143,13 +154,34 @@ export default function Splash({ name }: { name: string | null }) {
       >
         {initials === "IF" ? <IfMark /> : <TextMark initials={initials || "·"} />}
 
+        {/* The portrait, black and white as in About, opening from the centre
+            the way the hero's curtain does, and settling from a slight zoom */}
+        {photo && (
+          <span
+            className="relative block overflow-hidden rounded-lg bg-white/5"
+            style={{
+              width: "clamp(150px, 16vw, 210px)",
+              aspectRatio: "4 / 5",
+              animation: `bio-splash-open 1s ${CURTAIN_E} 0.95s both`,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover grayscale"
+              style={{ objectPosition: "center top", animation: `bio-splash-settle 1.4s ${E} 0.95s both` }}
+            />
+          </span>
+        )}
+
         {fullName && (
           <p
             className="relative flex items-center whitespace-nowrap"
             style={{
               fontSize: "clamp(20px, 3vw, 34px)", letterSpacing: "-0.01em", lineHeight: 1.2,
               // The brackets appear only once the mark has finished drawing
-              animation: `bio-splash-fade 0.35s ${E} 1.05s both`,
+              animation: `bio-splash-fade 0.35s ${E} ${lineAt}s both`,
             }}
           >
             {/* The hero's brackets: they meet at the centre, then part to frame the line */}
@@ -158,14 +190,14 @@ export default function Splash({ name }: { name: string | null }) {
               className="absolute left-1/2 text-[#808086]"
               style={{
                 translate: `calc(-100% - ${half}px - 0.25em) 0`,
-                animation: `bio-splash-bracket-l 0.9s ${E} 1.2s both`,
+                animation: `bio-splash-bracket-l 0.9s ${E} ${lineAt + 0.15}s both`,
               }}
             >
               {"{"}
             </span>
             <span
               ref={lineRef}
-              style={{ animation: `bio-splash-open 0.9s ${E} 1.2s both` }}
+              style={{ animation: `bio-splash-open 0.9s ${E} ${lineAt + 0.15}s both` }}
             >
               <span className="text-[#808086]">Hi, I&apos;m </span>
               {fullName}
@@ -175,7 +207,7 @@ export default function Splash({ name }: { name: string | null }) {
               className="absolute left-1/2 text-[#808086]"
               style={{
                 translate: `calc(${half}px + 0.25em) 0`,
-                animation: `bio-splash-bracket-r 0.9s ${E} 1.2s both`,
+                animation: `bio-splash-bracket-r 0.9s ${E} ${lineAt + 0.15}s both`,
               }}
             >
               {"}"}
@@ -188,10 +220,10 @@ export default function Splash({ name }: { name: string | null }) {
         )}
 
         {/* A hairline that fills while the splash holds, so the wait reads as intentional */}
-        <span aria-hidden className="block h-px w-24 sm:w-32 bg-white/10 overflow-hidden" style={{ animation: `bio-splash-fade 0.6s ${E} 1.4s both` }}>
+        <span aria-hidden className="block h-px w-48 sm:w-72 bg-white/10 overflow-hidden" style={{ animation: `bio-splash-fade 0.6s ${E} ${lineAt + 0.35}s both` }}>
           <span
             className="block h-full bg-[#FCFCFF]/70 origin-left"
-            style={{ animation: `bio-splash-growX ${(EXIT_AT_MS - 1500) / 1000}s linear 1.5s both` }}
+            style={{ animation: `bio-splash-growX ${EXIT_AT_MS / 1000 - (lineAt + 0.45)}s linear ${lineAt + 0.45}s both` }}
           />
         </span>
       </div>

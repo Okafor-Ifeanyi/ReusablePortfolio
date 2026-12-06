@@ -83,3 +83,29 @@ export async function uploadDocument(
     return { url: null, error: 'Upload failed. Please try again.' }
   }
 }
+
+/**
+ * Signs a direct browser → Cloudinary upload for project preview media.
+ *
+ * Videos are far bigger than a server action body may be (Vercel caps request
+ * bodies at ~4.5MB), so the file goes straight from the browser to Cloudinary
+ * and only the signature comes from here. `resource_type` is chosen by the
+ * client endpoint (`/auto/upload`), so one signature covers images and videos.
+ */
+export async function signMediaUpload(): Promise<
+  | { cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string }
+  | { error: string }
+> {
+  const { userId } = await auth()
+  if (!userId) redirect('/login')
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME
+  const apiKey = process.env.CLOUDINARY_API_KEY
+  const apiSecret = process.env.CLOUDINARY_API_SECRET
+  if (!cloudName || !apiKey || !apiSecret) return { error: 'Uploads are not configured' }
+
+  const timestamp = Math.round(Date.now() / 1000)
+  const folder = 'portfolio/media'
+  const signature = cloudinary.utils.api_sign_request({ folder, timestamp }, apiSecret)
+  return { cloudName, apiKey, timestamp, signature, folder }
+}

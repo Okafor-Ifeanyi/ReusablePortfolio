@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useState, useLayoutEffect } from "react";
 import { truncate, toBulletPoints } from "@/lib/utils";
+import { isVideoUrl, videoPoster } from "@/lib/media";
 import type { BioProject } from "../index";
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
@@ -68,17 +69,151 @@ function TechTag({ label, flip = false }: { label: string; flip?: boolean }) {
   );
 }
 
-/** The project's cover image, or a monochrome tile when it has none yet */
+/** How long each image stays up in a slideshow */
+const SLIDE_MS = 3500;
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => setReduced(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
+  return reduced;
+}
+
+/** True while the element is at least partly on screen */
+function useInView<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, inView] as const;
+}
+
+/**
+ * Crossfading slideshow of a project's images and videos.
+ * Plays only while `playing` (on screen, or hovered for rows); otherwise it
+ * rests on the first slide. Images hold for SLIDE_MS; a video plays through
+ * once and then hands over (a lone video loops). Reduced motion: no
+ * autoplay, the first slide (a video's poster) stays put.
+ */
+function Slides({
+  media, title, playing, dots = false, zoom = false,
+}: {
+  media: string[]; title: string; playing: boolean; dots?: boolean; zoom?: boolean;
+}) {
+  const reduced = usePrefersReducedMotion();
+  const live = playing && !reduced;
+  const [index, setIndex] = useState(0);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const many = media.length > 1;
+  const next = () => setIndex((i) => (i + 1) % media.length);
+
+  // Back to the first slide when it stops playing, so the cover is what rests.
+  useEffect(() => {
+    if (!live) setIndex(0);
+  }, [live]);
+
+  // Image slides advance on a timer; video slides advance when they end.
+  useEffect(() => {
+    if (!live || !many || isVideoUrl(media[index])) return;
+    const t = setTimeout(next, SLIDE_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, many, index, media]);
+
+  // Only the active video plays.
+  useEffect(() => {
+    videos.current.forEach((v, i) => {
+      if (!v) return;
+      if (live && i === index) {
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+        if (i !== index) v.currentTime = 0;
+      }
+    });
+  }, [live, index]);
+
+  const zoomCls = zoom ? " transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none" : "";
+
+  return (
+    <>
+      {media.map((url, i) => {
+        const on = i === index;
+        const cls = `absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none${zoomCls} ${on ? "opacity-100" : "opacity-0"}`;
+        if (isVideoUrl(url)) {
+          return (
+            <video
+              key={url}
+              ref={(el) => { videos.current[i] = el; }}
+              src={url}
+              poster={videoPoster(url) ?? undefined}
+              muted
+              playsInline
+              loop={!many}
+              preload={on ? "metadata" : "none"}
+              onEnded={many ? next : undefined}
+              aria-label={`${title} video`}
+              className={cls}
+            />
+          );
+        }
+        return (
+          <img
+            key={url}
+            src={url}
+            alt={i === 0 ? `${title} preview` : ""}
+            loading="lazy"
+            className={cls}
+          />
+        );
+      })}
+      {dots && many && (
+        <span aria-hidden className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/35 backdrop-blur-sm">
+          {media.map((url, i) => (
+            <span
+              key={url}
+              className={`h-1.5 rounded-full bg-white transition-all duration-300 ${i === index ? "w-4 opacity-100" : "w-1.5 opacity-60"}`}
+            />
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** The still that stands for a project in small thumbnails */
+function stillOf(project: BioProject) {
+  const first = project.media[0];
+  if (!first) return null;
+  return isVideoUrl(first) ? videoPoster(first) : first;
+}
+
+/**
+ * The project's preview: a slideshow (several images and/or a video) that plays
+ * while on screen, a single still in small thumbnails, or a monochrome tile
+ * when it has no media yet.
+ */
 function Preview({ project, big = false, className = "" }: { project: BioProject; big?: boolean; className?: string }) {
-  if (project.coverImageUrl) {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const still = big ? null : stillOf(project);
+  if (project.media.length > 0 && (big || still)) {
     return (
-      <div className={`relative overflow-hidden rounded-sm bg-light-text/5 dark:bg-dark-text/5 ${className}`}>
-        <img
-          src={project.coverImageUrl}
-          alt={`${project.title} preview`}
-          loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-        />
+      <div ref={ref} className={`relative overflow-hidden rounded-sm bg-light-text/5 dark:bg-dark-text/5 ${className}`}>
+        {big ? (
+          <Slides media={project.media} title={project.title} playing={inView} dots zoom />
+        ) : (
+          <img src={still!} alt={`${project.title} preview`} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+        )}
       </div>
     );
   }
@@ -326,6 +461,7 @@ function ProjectRow({
 }) {
   const ref = useScrollIntoViewWhenOpened(expanded);
   const panelId = `project-panel-${project.id}`;
+  const [hovered, setHovered] = useState(false);
 
   return (
     <div
@@ -337,6 +473,8 @@ function ProjectRow({
       <button
         type="button"
         onClick={onToggle}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
         aria-expanded={expanded}
         aria-controls={panelId}
         className="group relative isolate overflow-hidden w-full text-left flex items-center justify-between gap-4 py-5 sm:py-6 px-2 sm:px-4 cursor-pointer rounded-sm
@@ -349,15 +487,13 @@ function ProjectRow({
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 motion-reduce:transition-none"
         >
-          {project.coverImageUrl && (
-            <img
-              src={project.coverImageUrl}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover scale-110 group-hover:scale-100 transition-transform duration-1000 ease-out motion-reduce:transition-none"
-            />
+          {project.media.length > 0 ? (
+            <span className="absolute inset-0 scale-110 group-hover:scale-100 transition-transform duration-1000 ease-out motion-reduce:transition-none">
+              <Slides media={project.media} title={project.title} playing={hovered} />
+            </span>
+          ) : (
+            <span className="absolute inset-0 bg-dark-bg text-dark-text"><span className="absolute inset-0 opacity-[0.12]" style={DOTS} /></span>
           )}
-          {!project.coverImageUrl && <span className="absolute inset-0 bg-dark-bg text-dark-text"><span className="absolute inset-0 opacity-[0.12]" style={DOTS} /></span>}
           <span className="absolute inset-0 bg-linear-to-r from-dark-bg/85 via-dark-bg/55 to-dark-bg/15" />
         </span>
 

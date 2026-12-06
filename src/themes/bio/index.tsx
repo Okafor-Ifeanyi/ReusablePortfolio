@@ -1,4 +1,5 @@
 import Navbar from "./components/Navbar";
+import { projectMedia } from "@/lib/media";
 import Hero from "./components/Hero";
 import Projects from "./components/Projects";
 import AboutMe from "./components/AboutMe";
@@ -39,6 +40,8 @@ export type BioProject = {
   url: string | null;
   repoUrl: string | null;
   coverImageUrl: string | null;
+  /** Preview slides (images/videos), falling back to the single cover. */
+  media: string[];
   duration: string | null;
   projectType: string | null;
   featured: boolean;
@@ -80,6 +83,7 @@ function serialize(portfolio: PortfolioData) {
       url: p.url,
       repoUrl: p.repoUrl,
       coverImageUrl: p.coverImageUrl,
+      media: projectMedia(p),
       duration: p.duration,
       projectType: p.projectType,
       featured: p.featured,

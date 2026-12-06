@@ -129,6 +129,7 @@ model Project {
   subtitle      String?   /// Short tagline shown in the collapsed row
   description   String?
   coverImageUrl String?   @map("cover_image_url")
+  mediaUrls     String[]  @default([]) @map("media_urls") /// Preview slides (images and/or videos), in order. First image doubles as coverImageUrl
   url           String?   /// Live project URL
   repoUrl       String?   @map("repo_url") /// GitHub / GitLab URL
   duration      String?   /// e.g. "Mar 2024 – Present"

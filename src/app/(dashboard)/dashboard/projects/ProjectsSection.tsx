@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react'
 import { createProject, updateProject, deleteProject } from '@/lib/actions/projects'
 import type { PortfolioData } from '@/lib/queries/portfolio'
 import { SubmitButton, DeleteButton } from '@/app/(dashboard)/components/SubmitButton'
-import { ImageUpload } from '@/app/(dashboard)/components/ImageUpload'
+import { MediaUpload } from '@/app/(dashboard)/components/MediaUpload'
+import { projectMedia } from '@/lib/media'
 import { useFormDraft } from '@/lib/hooks/useFormDraft'
 import { DraftBanner } from '@/app/(dashboard)/components/DraftBanner'
 
@@ -109,8 +110,8 @@ function AddProjectForm({
       </div>
 
       <div>
-        <label className={label}>Cover image</label>
-        <ImageUpload name="coverImageUrl" folder="covers" label="Cover image" aspectRatio="video" />
+        <label className={label}>Preview images / video</label>
+        <MediaUpload name="mediaUrls" />
       </div>
 
       {availableSkills.length > 0 && (
@@ -215,8 +216,8 @@ function EditProjectForm({
       </div>
 
       <div>
-        <label className={label}>Cover image</label>
-        <ImageUpload name="coverImageUrl" defaultValue={project.coverImageUrl} folder="covers" label="Cover image" aspectRatio="video" />
+        <label className={label}>Preview images / video</label>
+        <MediaUpload name="mediaUrls" defaultValue={projectMedia(project)} />
       </div>
 
       {availableSkills.length > 0 && (

@@ -72,7 +72,7 @@ function TechTag({ label, flip = false }: { label: string; flip?: boolean }) {
 /** How long each image stays up in a slideshow */
 const SLIDE_MS = 3500;
 /** How long one page takes to turn */
-const TURN_MS = 1100;
+const TURN_MS = 1400;
 
 /** True on touch screens (no hover), where rows can't play on hover */
 function useNoHover() {
@@ -102,9 +102,9 @@ function useInView<T extends Element>() {
 }
 
 /**
- * Slideshow of a project's images and videos, changing with a 3D page turn:
- * the current slide lifts from its right edge and turns over its left edge
- * like a book page, uncovering the next one underneath. It plays only while
+ * Slideshow of a project's images and videos, changing with a diagonal 3D
+ * page turn: the current slide lifts at its top-right corner and turns over
+ * toward the bottom-left, uncovering the next one underneath. It plays only while
  * `playing` (on screen, or hovered for rows); otherwise it rests on the first
  * slide. Images hold for SLIDE_MS; a video plays through once and then hands
  * over (a lone video loops). Design rule: animations run for every visitor;
@@ -145,7 +145,7 @@ function Slides({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, many, index, media]);
 
-  // The page turn itself: the old slide rotates over its left edge and darkens
+  // The page turn itself: the old slide turns over diagonally and darkens
   // as it goes; the new slide underneath starts in its shadow and brightens.
   useEffect(() => {
     if (turning === null) return;
@@ -153,13 +153,16 @@ function Slides({
     const pageShade = shades.current[turning];
     const underShade = shades.current[index];
     if (!page) { setTurning(null); return; }
+    // Fold line = the diagonal from top-left to bottom-right, so the top-right
+    // corner lifts first and the page turns over toward the bottom-left.
+    const axis = `${page.offsetWidth}, ${page.offsetHeight}, 0`;
     const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: "cubic-bezier(0.45,0.05,0.25,1)", fill: "forwards" };
     const anims = [
       page.animate(
         [
-          { transform: "rotateY(0deg)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
-          { transform: "rotateY(-60deg)", boxShadow: "18px 0 40px rgba(0,0,0,0.35)", offset: 0.45 },
-          { transform: "rotateY(-180deg)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+          { transform: `rotate3d(${axis}, 0deg)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+          { transform: `rotate3d(${axis}, 60deg)`, boxShadow: "-18px 18px 40px rgba(0,0,0,0.35)", offset: 0.45 },
+          { transform: `rotate3d(${axis}, 180deg)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
         ],
         opts,
       ),
@@ -199,7 +202,7 @@ function Slides({
               ref={(el) => { pages.current[i] = el; }}
               className="absolute inset-0 overflow-hidden"
               style={{
-                transformOrigin: "left center",
+                transformOrigin: "center",
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
                 zIndex: turningAway ? 2 : on ? 1 : 0,
@@ -231,7 +234,7 @@ function Slides({
               <span
                 ref={(el) => { shades.current[i] = el; }}
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/70 via-black/30 to-black/10 opacity-0"
+                className="pointer-events-none absolute inset-0 bg-linear-to-bl from-black/10 via-black/30 to-black/70 opacity-0"
               />
             </span>
           );

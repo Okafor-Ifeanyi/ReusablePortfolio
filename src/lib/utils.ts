@@ -9,6 +9,25 @@ export function splitLines(text: string | null | undefined): string[] {
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
 }
 
+/**
+ * Paragraphs for a bio. Lines typed on their own in the dashboard are kept as
+ * they are. A bio written as one long line is broken into short paragraphs of
+ * up to `perPara` sentences, so it never renders as a single wall of text.
+ */
+export function toParagraphs(text: string | null | undefined, perPara = 2): string[] {
+  const lines = splitLines(text)
+  if (lines.length !== 1) return lines
+  // A sentence ends at . ! or ? followed by a space and a capital letter or digit
+  // (so "Node.js" or "e.g. this" don't split).
+  const sentences = lines[0].split(/(?<=[.!?])\s+(?=[A-Z0-9])/).filter(Boolean)
+  if (sentences.length <= perPara) return lines
+  const paras: string[] = []
+  for (let i = 0; i < sentences.length; i += perPara) {
+    paras.push(sentences.slice(i, i + perPara).join(' '))
+  }
+  return paras
+}
+
 const MONTHS = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun',
   'jul', 'aug', 'sep', 'oct', 'nov', 'dec',

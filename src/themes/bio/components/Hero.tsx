@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
-import { truncate, toDownloadUrl, splitLines } from "../../../lib/utils";
+import { truncate, toDownloadUrl, splitLines, toParagraphs } from "../../../lib/utils";
 import { useTheme } from "./theme.provider";
 import type { BioHero } from "../index";
 
@@ -96,10 +96,10 @@ export default function Hero({
   /* Open once the entrance settles, then (with 2+ headlines) keep cycling:
      close → swap the headline while hidden → open on the next one */
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setClosed(false);
-      return;
-    }
+    /* Same curtain on every device, Reduce Motion included (iOS Low Power Mode
+       turns it on): it's a short sideways wipe, and the owner wants phones to
+       match desktop. */
+    const hideMs = CURTAIN_MS + HOLD_MS;
 
     let swapTimer: ReturnType<typeof setTimeout>;
     let cycle: ReturnType<typeof setInterval>;
@@ -111,7 +111,7 @@ export default function Hero({
         swapTimer = setTimeout(() => {
           setIndex((i) => (i + 1) % rotating.length);
           setClosed(false);
-        }, CURTAIN_MS + HOLD_MS);
+        }, hideMs);
       }, CYCLE_MS);
     }, REVEAL_DELAY_MS);
 
@@ -123,7 +123,9 @@ export default function Hero({
   const ctaHref   = hero?.ctaUrl    ?? "#projects";
   const cvUrl     = hero?.cvUrl     ?? null;
 
-  const fullBio = bio ? truncate(bio, 100) : null;
+  // The bio can hold several paragraphs (one per line); the hero types out only the first
+  const firstPara = toParagraphs(bio)[0] ?? null;
+  const fullBio = firstPara ? truncate(firstPara, 140) : null;
   const [typedBio, setTypedBio] = useState("");
 
   useEffect(() => {
@@ -207,7 +209,7 @@ export default function Hero({
                   layout never jumps when the text swaps behind them. */}
               <div
                 ref={headlineRef}
-                className="grid min-w-0"
+                className="grid place-items-center min-w-0"
                 style={{
                   clipPath: closed ? "inset(0 50% 0 50%)" : "inset(0 0% 0 0%)",
                   transition: `clip-path ${CURTAIN_MS}ms ${CURTAIN_E}`,

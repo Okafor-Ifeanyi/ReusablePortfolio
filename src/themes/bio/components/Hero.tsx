@@ -4,6 +4,7 @@ import { useRef, useState, useEffect, useLayoutEffect } from "react";
 import { truncate, toDownloadUrl, splitLines, toParagraphs } from "../../../lib/utils";
 import { useTheme } from "./theme.provider";
 import type { BioHero } from "../index";
+import { onSplashDone } from "../splash";
 
 const E  = "cubic-bezier(0.16,1,0.3,1)";
 const SP = "cubic-bezier(0.34,1.4,0.64,1)";
@@ -33,7 +34,8 @@ export default function Hero({
   const [loaded,  setLoaded]  = useState(false);
   const isDark = theme === "dark";
 
-  useEffect(() => { setLoaded(true); }, []);
+  // The entrance waits for the splash screen to start lifting
+  useEffect(() => onSplashDone(() => setLoaded(true)), []);
 
   const scrollToProjects = () => {
     document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
@@ -96,6 +98,7 @@ export default function Hero({
   /* Open once the entrance settles, then (with 2+ headlines) keep cycling:
      close → swap the headline while hidden → open on the next one */
   useEffect(() => {
+    if (!loaded) return;
     /* Same curtain on every device, Reduce Motion included (iOS Low Power Mode
        turns it on): it's a short sideways wipe, and the owner wants phones to
        match desktop. */
@@ -116,7 +119,7 @@ export default function Hero({
     }, REVEAL_DELAY_MS);
 
     return () => { clearTimeout(reveal); clearInterval(cycle); clearTimeout(swapTimer); };
-  }, [rotating.length]);
+  }, [rotating.length, loaded]);
 
   const bio       = hero?.bio       ?? null;
   const ctaLabel  = hero?.ctaLabel  ?? "View Projects";
@@ -129,7 +132,7 @@ export default function Hero({
   const [typedBio, setTypedBio] = useState("");
 
   useEffect(() => {
-    if (!fullBio) return;
+    if (!fullBio || !loaded) return;
     let i = 0;
     const interval = setInterval(() => {
       i++;
@@ -137,7 +140,7 @@ export default function Hero({
       if (i >= fullBio.length) clearInterval(interval);
     }, 55);
     return () => clearInterval(interval);
-  }, [fullBio]);
+  }, [fullBio, loaded]);
 
   const anim = (name: string, dur: string, delay: string, easing = E) =>
     loaded ? `${name} ${dur} ${easing} ${delay} both` : "none";

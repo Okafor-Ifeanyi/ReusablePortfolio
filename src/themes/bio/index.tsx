@@ -6,6 +6,8 @@ import AboutMe from "./components/AboutMe";
 import Skills from "./components/Skills";
 import Experience from "./components/Experience";
 import Footer from "./components/Footer";
+import Splash from "./components/Splash";
+import { SPLASH_KEY } from "./splash";
 import { ThemeProvider } from "./components/theme.provider";
 import type { ThemeProps } from "@/lib/themes";
 import type { PortfolioData } from "@/lib/queries/portfolio";
@@ -143,6 +145,14 @@ export default function Home({ portfolio }: ThemeProps) {
 
   return (
     <main data-theme="bio" className="relative overflow-x-clip">
+      {/* Runs before first paint: a visitor who already saw the splash this
+          session never sees it flash on again. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{if(sessionStorage.getItem(${JSON.stringify(SPLASH_KEY)}))document.documentElement.dataset.splashSeen="1"}catch(e){}`,
+        }}
+      />
+      <Splash name={data?.fullName ?? null} photo={data?.hero?.avatarUrl ?? null} />
       <ThemeProvider>
         <Navbar name={data?.fullName ?? null} />
         <Hero

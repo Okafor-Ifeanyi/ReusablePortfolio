@@ -17,8 +17,6 @@ const CURTAIN_E  = "cubic-bezier(0.65,0,0.35,1)";
 const HOLD_MS    = 120;
 /* First reveal waits for the brackets' entrance slide to land */
 const REVEAL_DELAY_MS = 900;
-/* Reduced-motion swap: the headline fades out, changes, and fades back in */
-const FADE_MS = 250;
 
 export default function Hero({
   hero,
@@ -59,9 +57,6 @@ export default function Hero({
   const [index,  setIndex]  = useState(0);
   // Starts closed: the brackets meet over the headline, then part to reveal it
   const [closed, setClosed] = useState(true);
-  /* Reduced motion (an OS setting, and switched on by iOS Low Power Mode):
-     keep changing the headline, but with a plain fade instead of the sweep */
-  const [reduced, setReduced] = useState(false);
   const rowRef      = useRef<HTMLDivElement>(null);
   const leftRef     = useRef<HTMLSpanElement>(null);
   const rightRef    = useRef<HTMLSpanElement>(null);
@@ -101,9 +96,10 @@ export default function Hero({
   /* Open once the entrance settles, then (with 2+ headlines) keep cycling:
      close → swap the headline while hidden → open on the next one */
   useEffect(() => {
-    const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setReduced(isReduced);
-    const hideMs = isReduced ? FADE_MS : CURTAIN_MS + HOLD_MS;
+    /* Same curtain on every device, Reduce Motion included (iOS Low Power Mode
+       turns it on): it's a short sideways wipe, and the owner wants phones to
+       match desktop. */
+    const hideMs = CURTAIN_MS + HOLD_MS;
 
     let swapTimer: ReturnType<typeof setTimeout>;
     let cycle: ReturnType<typeof setInterval>;
@@ -117,7 +113,7 @@ export default function Hero({
           setClosed(false);
         }, hideMs);
       }, CYCLE_MS);
-    }, isReduced ? 0 : REVEAL_DELAY_MS);
+    }, REVEAL_DELAY_MS);
 
     return () => { clearTimeout(reveal); clearInterval(cycle); clearTimeout(swapTimer); };
   }, [rotating.length]);
@@ -198,7 +194,7 @@ export default function Hero({
                 <span
                   className="inline-block"
                   style={{
-                    transform: closed && !reduced ? `translateX(${travel.left}px)` : "translateX(0)",
+                    transform: closed ? `translateX(${travel.left}px)` : "translateX(0)",
                     transition: `transform ${CURTAIN_MS}ms ${CURTAIN_E}`,
                   }}
                 >
@@ -213,7 +209,7 @@ export default function Hero({
                 ref={headlineRef}
                 className="grid place-items-center min-w-0"
                 style={{
-                  clipPath: closed && !reduced ? "inset(0 50% 0 50%)" : "inset(0 0% 0 0%)",
+                  clipPath: closed ? "inset(0 50% 0 50%)" : "inset(0 0% 0 0%)",
                   transition: `clip-path ${CURTAIN_MS}ms ${CURTAIN_E}`,
                   opacity: loaded ? undefined : 0,
                   animation: anim("bio-fade-up", "0.9s", "0.18s"),
@@ -224,8 +220,6 @@ export default function Hero({
                   style={{
                     gridArea: "1 / 1",
                     fontSize: "clamp(30px, 8vw, 61px)", lineHeight: "130%", fontWeight: 400,
-                    opacity: reduced && closed ? 0 : 1,
-                    transition: reduced ? `opacity ${FADE_MS}ms ease` : undefined,
                   }}
                 >
                   {rotating[index]}
@@ -261,7 +255,7 @@ export default function Hero({
                 <span
                   className="inline-block"
                   style={{
-                    transform: closed && !reduced ? `translateX(-${travel.right}px)` : "translateX(0)",
+                    transform: closed ? `translateX(-${travel.right}px)` : "translateX(0)",
                     transition: `transform ${CURTAIN_MS}ms ${CURTAIN_E}`,
                   }}
                 >

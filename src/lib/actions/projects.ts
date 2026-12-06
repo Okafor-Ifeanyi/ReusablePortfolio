@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/db'
+import { coverFromMedia } from '@/lib/media'
 
 async function requirePortfolioId() {
   const { userId } = await auth()
@@ -19,11 +20,14 @@ async function requirePortfolioId() {
 }
 
 function parseProject(formData: FormData) {
+  const mediaUrls = (formData.getAll('mediaUrls') as string[]).map((u) => u.trim()).filter((u) => u.startsWith('https://')).slice(0, 12)
   return {
     title: formData.get('title') as string,
     subtitle: (formData.get('subtitle') as string) || null,
     description: (formData.get('description') as string) || null,
-    coverImageUrl: (formData.get('coverImageUrl') as string) || null,
+    mediaUrls,
+    // Kept in sync so themes that only read the single cover still get one.
+    coverImageUrl: coverFromMedia(mediaUrls),
     url: (formData.get('url') as string) || null,
     repoUrl: (formData.get('repoUrl') as string) || null,
     duration: (formData.get('duration') as string) || null,

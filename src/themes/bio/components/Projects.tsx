@@ -71,17 +71,20 @@ function TechTag({ label, flip = false }: { label: string; flip?: boolean }) {
 
 /** How long each image stays up in a slideshow */
 const SLIDE_MS = 3500;
+/** How long one page takes to turn */
+const TURN_MS = 1100;
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+/** True on touch screens (no hover), where rows can't play on hover */
+function useNoHover() {
+  const [noHover, setNoHover] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setReduced(mq.matches);
+    const mq = window.matchMedia("(hover: none)");
+    const set = () => setNoHover(mq.matches);
     set();
     mq.addEventListener("change", set);
     return () => mq.removeEventListener("change", set);
   }, []);
-  return reduced;
+  return noHover;
 }
 
 /** True while the element is at least partly on screen */
@@ -99,27 +102,39 @@ function useInView<T extends Element>() {
 }
 
 /**
- * Crossfading slideshow of a project's images and videos.
- * Plays only while `playing` (on screen, or hovered for rows); otherwise it
- * rests on the first slide. Images hold for SLIDE_MS; a video plays through
- * once and then hands over (a lone video loops). Reduced motion: no
- * autoplay, the first slide (a video's poster) stays put.
+ * Slideshow of a project's images and videos, changing with a 3D page turn:
+ * the current slide lifts from its right edge and turns over its left edge
+ * like a book page, uncovering the next one underneath. It plays only while
+ * `playing` (on screen, or hovered for rows); otherwise it rests on the first
+ * slide. Images hold for SLIDE_MS; a video plays through once and then hands
+ * over (a lone video loops). It plays the same with Reduce Motion on, as the
+ * hero does (candidate's choice).
  */
 function Slides({
   media, title, playing, dots = false, zoom = false,
 }: {
   media: string[]; title: string; playing: boolean; dots?: boolean; zoom?: boolean;
 }) {
-  const reduced = usePrefersReducedMotion();
-  const live = playing && !reduced;
+  const live = playing;
   const [index, setIndex] = useState(0);
+  /** The slide being turned away (on top of `index`) while a turn runs */
+  const [turning, setTurning] = useState<number | null>(null);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const pages = useRef<(HTMLSpanElement | null)[]>([]);
+  const shades = useRef<(HTMLSpanElement | null)[]>([]);
   const many = media.length > 1;
-  const next = () => setIndex((i) => (i + 1) % media.length);
+  const indexRef = useRef(0);
+  indexRef.current = index;
+
+  const next = () => {
+    const from = indexRef.current;
+    setTurning(from);
+    setIndex((from + 1) % media.length);
+  };
 
   // Back to the first slide when it stops playing, so the cover is what rests.
   useEffect(() => {
-    if (!live) setIndex(0);
+    if (!live) { setTurning(null); setIndex(0); }
   }, [live]);
 
   // Image slides advance on a timer; video slides advance when they end.
@@ -130,6 +145,32 @@ function Slides({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, many, index, media]);
 
+  // The page turn itself: the old slide rotates over its left edge and darkens
+  // as it goes; the new slide underneath starts in its shadow and brightens.
+  useEffect(() => {
+    if (turning === null) return;
+    const page = pages.current[turning];
+    const pageShade = shades.current[turning];
+    const underShade = shades.current[index];
+    if (!page) { setTurning(null); return; }
+    const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: "cubic-bezier(0.45,0.05,0.25,1)", fill: "forwards" };
+    const anims = [
+      page.animate(
+        [
+          { transform: "rotateY(0deg)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+          { transform: "rotateY(-60deg)", boxShadow: "18px 0 40px rgba(0,0,0,0.35)", offset: 0.45 },
+          { transform: "rotateY(-180deg)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+        ],
+        opts,
+      ),
+      pageShade?.animate([{ opacity: 0 }, { opacity: 0.55 }], opts),
+      underShade?.animate([{ opacity: 0.6 }, { opacity: 0 }], opts),
+    ];
+    anims[0]!.onfinish = () => setTurning(null);
+    return () => anims.forEach((a) => a?.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turning]);
+
   // Only the active video plays.
   useEffect(() => {
     videos.current.forEach((v, i) => {
@@ -138,47 +179,66 @@ function Slides({
         v.play().catch(() => {});
       } else {
         v.pause();
-        if (i !== index) v.currentTime = 0;
+        if (i !== index && i !== turning) v.currentTime = 0;
       }
     });
-  }, [live, index]);
+  }, [live, index, turning]);
 
   const zoomCls = zoom ? " transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none" : "";
 
   return (
     <>
-      {media.map((url, i) => {
-        const on = i === index;
-        const cls = `absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none${zoomCls} ${on ? "opacity-100" : "opacity-0"}`;
-        if (isVideoUrl(url)) {
+      <span className="absolute inset-0" style={{ perspective: "1200px" }}>
+        {media.map((url, i) => {
+          const on = i === index;
+          const turningAway = i === turning;
+          const mediaCls = `absolute inset-0 w-full h-full object-cover${zoomCls}`;
           return (
-            <video
+            <span
               key={url}
-              ref={(el) => { videos.current[i] = el; }}
-              src={url}
-              poster={videoPoster(url) ?? undefined}
-              muted
-              playsInline
-              loop={!many}
-              preload={on ? "metadata" : "none"}
-              onEnded={many ? next : undefined}
-              aria-label={`${title} video`}
-              className={cls}
-            />
+              ref={(el) => { pages.current[i] = el; }}
+              className="absolute inset-0 overflow-hidden"
+              style={{
+                transformOrigin: "left center",
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+                zIndex: turningAway ? 2 : on ? 1 : 0,
+                opacity: on || turningAway ? 1 : 0,
+              }}
+            >
+              {isVideoUrl(url) ? (
+                <video
+                  ref={(el) => { videos.current[i] = el; }}
+                  src={url}
+                  poster={videoPoster(url) ?? undefined}
+                  muted
+                  playsInline
+                  loop={!many}
+                  preload={on ? "metadata" : "none"}
+                  onEnded={many ? next : undefined}
+                  aria-label={`${title} video`}
+                  className={mediaCls}
+                />
+              ) : (
+                <img
+                  src={url}
+                  alt={i === 0 ? `${title} preview` : ""}
+                  loading="lazy"
+                  className={mediaCls}
+                />
+              )}
+              {/* Shading: darkens a page as it turns, and the page underneath while it's covered */}
+              <span
+                ref={(el) => { shades.current[i] = el; }}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/70 via-black/30 to-black/10 opacity-0"
+              />
+            </span>
           );
-        }
-        return (
-          <img
-            key={url}
-            src={url}
-            alt={i === 0 ? `${title} preview` : ""}
-            loading="lazy"
-            className={cls}
-          />
-        );
-      })}
+        })}
+      </span>
       {dots && many && (
-        <span aria-hidden className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/35 backdrop-blur-sm">
+        <span aria-hidden className="absolute z-10 bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/35 backdrop-blur-sm">
           {media.map((url, i) => (
             <span
               key={url}
@@ -205,12 +265,16 @@ function stillOf(project: BioProject) {
  */
 function Preview({ project, big = false, className = "" }: { project: BioProject; big?: boolean; className?: string }) {
   const [ref, inView] = useInView<HTMLDivElement>();
+  const noHover = useNoHover();
   const still = big ? null : stillOf(project);
+  // Touch screens have no hover to play a row's background, so there the small
+  // thumbnail itself slides while it's on screen.
+  const slideSmall = !big && noHover && project.media.length > 1;
   if (project.media.length > 0 && (big || still)) {
     return (
       <div ref={ref} className={`relative overflow-hidden rounded-sm bg-light-text/5 dark:bg-dark-text/5 ${className}`}>
-        {big ? (
-          <Slides media={project.media} title={project.title} playing={inView} dots zoom />
+        {big || slideSmall ? (
+          <Slides media={project.media} title={project.title} playing={inView} dots={big} zoom={big} />
         ) : (
           <img src={still!} alt={`${project.title} preview`} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
         )}

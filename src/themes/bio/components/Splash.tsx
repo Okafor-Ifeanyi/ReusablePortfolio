@@ -122,11 +122,7 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
       id="bio-splash"
       role="status"
       aria-label={fullName ? `Hi, I'm ${fullName}` : "Loading"}
-      className={`fixed inset-0 z-[200] flex overflow-hidden bg-[#05050D] text-[#FCFCFF] ${
-        photo
-          ? "items-end justify-center pb-[13vh] sm:items-center sm:justify-start sm:pb-0 sm:pl-[9vw]"
-          : "items-center justify-center"
-      }`}
+      className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-[#05050D] text-[#FCFCFF]"
       style={{
         clipPath: lifting ? "inset(0 0 100% 0)" : "inset(0 0 0% 0)",
         transition: `clip-path ${LIFT_MS}ms ${LIFT_E}`,
@@ -135,20 +131,33 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
       <style>{`
         html[data-splash-seen="1"] #bio-splash { display: none; }
         .bio-splash-mark { width: clamp(76px, 10vw, 120px); height: auto; overflow: visible; }
-        /* The portrait: full height on the right on wide screens, its left edge
-           dissolving into the ink; full bleed on phones, fading out at the foot */
-        .bio-splash-photo { position: absolute; inset: 0;
-          -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 78%);
-                  mask-image: linear-gradient(to bottom, #000 35%, transparent 78%); }
-        @media (min-width: 640px) {
-          .bio-splash-photo { left: auto; width: min(64vw, 920px);
-            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%);
-                    mask-image: linear-gradient(to right, transparent 0%, #000 38%); }
+        /* The portrait is the whole background, edge to edge, kept to the
+           subject's side (right). Its left side falls into the ink, which also
+           shades the near half of the face. The text never moves: it stays in
+           the centre of the screen, on top.
+           Ultrawide screens: the photo stops at a 2:1 stage in the middle and
+           feathers into the ink at both ends, so a 34" monitor neither crops
+           the head off nor shows a hard edge. */
+        .bio-splash-photo { position: absolute; top: 0; bottom: 0; left: 50%;
+          width: min(100%, 200vh); transform: translateX(-50%); }
+        @media (min-aspect-ratio: 2/1) {
+          .bio-splash-photo {
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+                    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
         }
-        /* Shades the near half of the face, so it reads half-lit */
         .bio-splash-shade { position: absolute; inset: 0;
-          background: linear-gradient(to right, #05050D 0%, rgba(5,5,13,0.92) 30%, rgba(5,5,13,0.55) 46%, rgba(5,5,13,0) 62%),
-                      radial-gradient(120% 90% at 70% 30%, transparent 40%, rgba(5,5,13,0.7) 100%); }
+          background:
+            radial-gradient(ellipse 34% 26% at 50% 50%, rgba(5,5,13,0.55), transparent 100%),
+            linear-gradient(to right, #05050D 0%, #05050D 18%, rgba(5,5,13,0.88) 36%, rgba(5,5,13,0.5) 54%, rgba(5,5,13,0.18) 72%, rgba(5,5,13,0.1) 100%),
+            linear-gradient(to bottom, rgba(5,5,13,0.45), transparent 22%, transparent 70%, rgba(5,5,13,0.75)); }
+        /* Phones: the photo is cropped to its subject, so shade a little more
+           to keep the centred text clear over it */
+        @media (max-width: 639px) {
+          .bio-splash-shade { background:
+            radial-gradient(ellipse 60% 22% at 50% 50%, rgba(5,5,13,0.7), transparent 100%),
+            linear-gradient(to right, #05050D 0%, rgba(5,5,13,0.9) 22%, rgba(5,5,13,0.55) 48%, rgba(5,5,13,0.25) 75%, rgba(5,5,13,0.2) 100%),
+            linear-gradient(to bottom, rgba(5,5,13,0.4), transparent 25%, transparent 65%, rgba(5,5,13,0.85)); }
+        }
         @keyframes bio-splash-photo-in { from { opacity: 0; } to { opacity: 1; } }
         @keyframes bio-splash-drift { from { transform: scale(1.1); } to { transform: scale(1); } }
         .bio-splash-textmark { position: relative; display: inline-flex; align-items: flex-end; gap: 0.08em;
@@ -171,7 +180,8 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
             style={{
-              objectPosition: "center 20%",
+              // The subject sits on the right of the frame; keep the head in view
+              objectPosition: "75% 22%",
               filter: "grayscale(1) contrast(1.15) brightness(0.85)",
               animation: `bio-splash-drift ${EXIT_AT_MS / 1000 + 1}s cubic-bezier(0.2,0,0.2,1) both`,
             }}

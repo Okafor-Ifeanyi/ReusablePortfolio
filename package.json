@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && npm run db:media && next build",
+    "build": "prisma generate && npm run db:media && npm run db:tagline && next build",
     "db:media": "prisma db execute --file prisma/migrations/20261206120000_add_project_media_urls/migration.sql",
+    "db:tagline": "prisma db execute --file prisma/migrations/20261206230000_add_hero_tagline/migration.sql",
     "start": "next start",
     "lint": "eslint"
   },

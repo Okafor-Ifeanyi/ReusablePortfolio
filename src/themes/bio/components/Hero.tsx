@@ -126,8 +126,9 @@ export default function Hero({
   const ctaHref   = hero?.ctaUrl    ?? "#projects";
   const cvUrl     = hero?.cvUrl     ?? null;
 
-  // The bio can hold several paragraphs (one per line); the hero types out only the first
-  const firstPara = toParagraphs(bio)[0] ?? null;
+  // The tagline, if set; otherwise the bio's first paragraph (the bio can hold
+  // several, one per line). Only the hero reads the tagline; About keeps the bio.
+  const firstPara = hero?.tagline?.trim() || toParagraphs(bio)[0] || null;
   const fullBio = firstPara ? truncate(firstPara, 140) : null;
   const [typedBio, setTypedBio] = useState("");
 

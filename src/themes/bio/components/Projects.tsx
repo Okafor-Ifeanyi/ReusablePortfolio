@@ -636,6 +636,24 @@ function ViewTabs({
     return () => ro.disconnect();
   }, [active, views.length]);
 
+  // Which ends have more tabs hidden past them (on narrow screens the bar
+  // scrolls); those ends fade out instead of cutting a label in half.
+  const [edges, setEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const check = () => setEdges({
+      left: list.scrollLeft > 2,
+      right: list.scrollLeft + list.clientWidth < list.scrollWidth - 2,
+    });
+    check();
+    list.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(list);
+    return () => { list.removeEventListener("scroll", check); ro.disconnect(); };
+  }, [views.length]);
+  const fade = `linear-gradient(to right, ${edges.left ? "transparent, #000 40px" : "#000"}, ${edges.right ? "#000 calc(100% - 40px), transparent" : "#000"})`;
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const i = views.findIndex((v) => v.key === active);
@@ -645,18 +663,31 @@ function ViewTabs({
   };
 
   return (
+    /* Glass bar in the style of Apple's Liquid Glass: frosted and see-through,
+       a bright rim along the top edge and a soft drop shadow. The selected
+       pill fills the bar's full height, with no inner padding. The glass sits
+       on the outer wrapper so the edge fade (inner scroller) doesn't clip it. */
+    <div
+      className="max-w-full w-max rounded-full overflow-hidden
+        bg-white/60 dark:bg-white/[0.07] backdrop-blur-xl backdrop-saturate-150
+        border border-black/[0.08] dark:border-white/15
+        shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.22)]
+        dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-1px_0_rgba(0,0,0,0.3),0_10px_30px_-8px_rgba(0,0,0,0.6)]"
+    >
     <div
       ref={listRef}
       role="tablist"
       aria-label="Project views"
       onKeyDown={onKeyDown}
-      className="relative flex gap-1 p-1 max-w-full w-max overflow-x-auto rounded-full border border-light-text/15 dark:border-dark-text/15
-        [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x"
+      className="relative flex overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x"
+      style={{ maskImage: fade, WebkitMaskImage: fade }}
     >
       {pill && (
         <span
           aria-hidden
-          className="absolute top-1 bottom-1 left-0 rounded-full bg-light-text dark:bg-dark-text motion-reduce:transition-none"
+          className="absolute inset-y-0 left-0 rounded-full bg-light-text/90 dark:bg-dark-text/90 backdrop-blur-md
+            shadow-[inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-1px_1px_rgba(0,0,0,0.25),0_4px_14px_-4px_rgba(0,0,0,0.35)]
+            motion-reduce:transition-none"
           style={{ width: pill.w, transform: `translateX(${pill.x}px)`, transition: `transform 0.45s ${E}, width 0.45s ${E}` }}
         />
       )}
@@ -671,8 +702,8 @@ function ViewTabs({
             aria-selected={on}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(v.key)}
-            className={`relative z-10 shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 cursor-pointer transition-colors duration-300
-              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-text dark:focus-visible:outline-dark-text
+            className={`relative z-10 shrink-0 snap-start whitespace-nowrap rounded-full px-5 py-2.5 cursor-pointer transition-colors duration-300
+              focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-light-text dark:focus-visible:outline-dark-text
               ${on ? "text-light-bg dark:text-dark-bg" : "text-light-text dark:text-dark-text hover:bg-light-text/5 dark:hover:bg-dark-text/5"}`}
             style={{ fontSize: "15px" }}
           >
@@ -683,6 +714,7 @@ function ViewTabs({
           </button>
         );
       })}
+    </div>
     </div>
   );
 }

@@ -55,8 +55,16 @@ export default function HeroForm({ hero }: { hero: Hero }) {
       </div>
 
       <div>
+        <label className={label}>Hero tagline</label>
+        <input name="tagline" maxLength={140} defaultValue={field('tagline', hero?.tagline ?? '')} placeholder="e.g. Random: I play tennis and build payment ledgers." className={input} />
+        <p className="text-xs text-gray-400 mt-1">
+          The line typed out in the hero (up to 140 characters). Leave it empty to use the first line of your bio instead.
+        </p>
+      </div>
+
+      <div>
         <label className={label}>Bio</label>
-        <textarea name="bio" rows={8} defaultValue={field('bio', hero?.bio ?? '')} placeholder="Tell visitors about yourself. One paragraph per line; the first line also shows in the hero." className={`${input} resize-none`} />
+        <textarea name="bio" rows={8} defaultValue={field('bio', hero?.bio ?? '')} placeholder="Tell visitors about yourself. One paragraph per line; without a hero tagline, the first line also shows in the hero." className={`${input} resize-none`} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

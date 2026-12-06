@@ -18,6 +18,8 @@ import "./bio.css";
 export type BioHero = {
   headline: string;
   subheadline: string | null;
+  /** Short hero hook; when empty the hero types the bio's first paragraph */
+  tagline: string | null;
   bio: string | null;
   avatarUrl: string | null;
   openToWork: boolean;
@@ -110,6 +112,7 @@ function serialize(portfolio: PortfolioData) {
     ? {
         headline: portfolio.hero.headline,
         subheadline: portfolio.hero.subheadline,
+        tagline: portfolio.hero.tagline ?? null,
         bio: portfolio.hero.bio,
         avatarUrl: portfolio.hero.avatarUrl ?? portfolio.user.avatarUrl,
         openToWork: portfolio.hero.openToWork,

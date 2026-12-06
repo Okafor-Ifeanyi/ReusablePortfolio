@@ -90,6 +90,7 @@ model Hero {
   portfolioId String    @unique @map("portfolio_id") @db.Uuid /// One hero per portfolio
   headline    String
   subheadline String?
+  tagline     String? /// Short hook the theme types in the hero; falls back to the bio's first line
   bio         String?
   avatarUrl   String?   @map("avatar_url")
   location    String?

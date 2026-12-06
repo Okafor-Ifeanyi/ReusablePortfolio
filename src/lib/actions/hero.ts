@@ -35,6 +35,7 @@ export async function upsertHero(formData: FormData) {
   const data = {
     headline,
     subheadline: (formData.get('subheadline') as string) || null,
+    tagline: ((formData.get('tagline') as string) ?? '').trim() || null,
     bio: (formData.get('bio') as string) || null,
     avatarUrl: (formData.get('avatarUrl') as string) || null,
     location: (formData.get('location') as string) || null,

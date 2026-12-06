@@ -5,10 +5,10 @@ import { preload } from "react-dom";
 import { SPLASH_KEY, markSplashDone } from "../splash";
 
 /*
- * Splash screen: the brand mark builds itself stroke by stroke, the owner's
- * portrait opens from the centre like the hero's curtain, then the bracket
- * curtain parts on "Hi, I'm <name>", and the whole panel lifts away to reveal
- * the page. Shown once per browser session; a tap, click or key
+ * Splash screen: the owner's portrait rises out of the dark as the
+ * background, black and white, one side of the face falling into shadow; the
+ * brand mark builds itself stroke by stroke, the hero's bracket curtain parts
+ * on "Hi, I'm <name>", and the whole panel lifts away to reveal the page. Shown once per browser session; a tap, click or key
  * skips it. Brand ink (#05050D) in both themes, like the IF. mark itself.
  */
 
@@ -60,7 +60,7 @@ function TextMark({ initials }: { initials: string }) {
 }
 
 /** When the name line arrives, after the mark (and the portrait, if any) */
-const LINE_AT = (photo: boolean) => (photo ? 1.75 : 1.05);
+const LINE_AT = (photo: boolean) => (photo ? 1.2 : 1.05);
 
 export default function Splash({ name, photo }: { name: string | null; photo?: string | null }) {
   const fullName = name?.trim() || "";
@@ -122,7 +122,11 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
       id="bio-splash"
       role="status"
       aria-label={fullName ? `Hi, I'm ${fullName}` : "Loading"}
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-[#05050D] text-[#FCFCFF]"
+      className={`fixed inset-0 z-[200] flex overflow-hidden bg-[#05050D] text-[#FCFCFF] ${
+        photo
+          ? "items-end justify-center pb-[13vh] sm:items-center sm:justify-start sm:pb-0 sm:pl-[9vw]"
+          : "items-center justify-center"
+      }`}
       style={{
         clipPath: lifting ? "inset(0 0 100% 0)" : "inset(0 0 0% 0)",
         transition: `clip-path ${LIFT_MS}ms ${LIFT_E}`,
@@ -130,7 +134,23 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
     >
       <style>{`
         html[data-splash-seen="1"] #bio-splash { display: none; }
-        .bio-splash-mark { width: ${photo ? "clamp(56px, 6vw, 84px)" : "clamp(76px, 10vw, 120px)"}; height: auto; overflow: visible; }
+        .bio-splash-mark { width: clamp(76px, 10vw, 120px); height: auto; overflow: visible; }
+        /* The portrait: full height on the right on wide screens, its left edge
+           dissolving into the ink; full bleed on phones, fading out at the foot */
+        .bio-splash-photo { position: absolute; inset: 0;
+          -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 78%);
+                  mask-image: linear-gradient(to bottom, #000 35%, transparent 78%); }
+        @media (min-width: 640px) {
+          .bio-splash-photo { left: auto; width: min(64vw, 920px);
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%);
+                    mask-image: linear-gradient(to right, transparent 0%, #000 38%); }
+        }
+        /* Shades the near half of the face, so it reads half-lit */
+        .bio-splash-shade { position: absolute; inset: 0;
+          background: linear-gradient(to right, #05050D 0%, rgba(5,5,13,0.92) 30%, rgba(5,5,13,0.55) 46%, rgba(5,5,13,0) 62%),
+                      radial-gradient(120% 90% at 70% 30%, transparent 40%, rgba(5,5,13,0.7) 100%); }
+        @keyframes bio-splash-photo-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes bio-splash-drift { from { transform: scale(1.1); } to { transform: scale(1); } }
         .bio-splash-textmark { position: relative; display: inline-flex; align-items: flex-end; gap: 0.08em;
           font-family: var(--font-family-power, inherit); font-size: clamp(64px, 9vw, 112px); line-height: 0.8;
           font-weight: 400; letter-spacing: -0.02em; }
@@ -140,12 +160,28 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
         @keyframes bio-splash-pop { from { transform: scale(0); } to { transform: scale(1); } }
         @keyframes bio-splash-rise { from { transform: translateY(30%); opacity: 0; } to { transform: none; opacity: 1; } }
         @keyframes bio-splash-open { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
-        @keyframes bio-splash-settle { from { transform: scale(1.12); } to { transform: none; } }
         @keyframes bio-splash-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
       `}</style>
 
+      {photo && (
+        <div aria-hidden className="bio-splash-photo" style={{ animation: `bio-splash-photo-in 1.6s ${CURTAIN_E} 0.1s both` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              objectPosition: "center 20%",
+              filter: "grayscale(1) contrast(1.15) brightness(0.85)",
+              animation: `bio-splash-drift ${EXIT_AT_MS / 1000 + 1}s cubic-bezier(0.2,0,0.2,1) both`,
+            }}
+          />
+          <span className="bio-splash-shade" />
+        </div>
+      )}
+
       <div
-        className={`flex flex-col items-center px-6 ${photo ? "gap-6 sm:gap-8" : "gap-8 sm:gap-10"}`}
+        className="relative flex flex-col items-center gap-8 sm:gap-10 px-6"
         style={{
           transform: lifting ? "translateY(-8vh)" : "none",
           opacity: lifting ? 0.4 : 1,
@@ -153,27 +189,6 @@ export default function Splash({ name, photo }: { name: string | null; photo?: s
         }}
       >
         {initials === "IF" ? <IfMark /> : <TextMark initials={initials || "·"} />}
-
-        {/* The portrait, black and white as in About, opening from the centre
-            the way the hero's curtain does, and settling from a slight zoom */}
-        {photo && (
-          <span
-            className="relative block overflow-hidden rounded-lg bg-white/5"
-            style={{
-              width: "clamp(150px, 16vw, 210px)",
-              aspectRatio: "4 / 5",
-              animation: `bio-splash-open 1s ${CURTAIN_E} 0.95s both`,
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover grayscale"
-              style={{ objectPosition: "center top", animation: `bio-splash-settle 1.4s ${E} 0.95s both` }}
-            />
-          </span>
-        )}
 
         {fullName && (
           <p

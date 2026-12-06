@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import type { BioHero } from "../index";
-import { splitLines } from "@/lib/utils";
+import { toParagraphs } from "@/lib/utils";
 
 const E = "cubic-bezier(0.16,1,0.3,1)";
 
@@ -55,7 +55,7 @@ export default function AboutMe({
 
   const name      = fullName        ?? "Portfolio";
   const bio       = hero?.bio       ?? null;
-  const paragraphs = splitLines(bio);
+  const paragraphs = toParagraphs(bio);
   const avatarUrl = hero?.avatarUrl ?? null;
   const quote     = hero?.subheadline ?? null;
   const words     = quote ? quote.split(" ") : [];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
-import { truncate, toDownloadUrl, splitLines } from "../../../lib/utils";
+import { truncate, toDownloadUrl, splitLines, toParagraphs } from "../../../lib/utils";
 import { useTheme } from "./theme.provider";
 import type { BioHero } from "../index";
 
@@ -124,7 +124,7 @@ export default function Hero({
   const cvUrl     = hero?.cvUrl     ?? null;
 
   // The bio can hold several paragraphs (one per line); the hero types out only the first
-  const firstPara = splitLines(bio)[0] ?? null;
+  const firstPara = toParagraphs(bio)[0] ?? null;
   const fullBio = firstPara ? truncate(firstPara, 140) : null;
   const [typedBio, setTypedBio] = useState("");
 

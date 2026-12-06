@@ -71,8 +71,8 @@ function TechTag({ label, flip = false }: { label: string; flip?: boolean }) {
 
 /** How long each image stays up in a slideshow */
 const SLIDE_MS = 3500;
-/** How long one page takes to turn */
-const TURN_MS = 1400;
+/** How long one wipe between slides takes */
+const TURN_MS = 1100;
 
 /** True on touch screens (no hover), where rows can't play on hover */
 function useNoHover() {
@@ -102,13 +102,15 @@ function useInView<T extends Element>() {
 }
 
 /**
- * Slideshow of a project's images and videos, changing with a diagonal 3D
- * page turn: the current slide lifts at its top-right corner and turns over
- * toward the bottom-left, uncovering the next one underneath. It plays only while
- * `playing` (on screen, or hovered for rows); otherwise it rests on the first
- * slide. Images hold for SLIDE_MS; a video plays through once and then hands
- * over (a lone video loops). Design rule: animations run for every visitor;
- * OS settings such as Reduce Motion are not used to switch them off.
+ * Slideshow of a project's images and videos, changing with a curtain wipe:
+ * the next slide is unveiled from right to left by a moving edge (the same
+ * clip-path curtain the hero uses), settling from a slight zoom, while the
+ * outgoing slide eases back and dims underneath it. Screenshots stay whole
+ * and readable the whole time, which matters for UI work.
+ * It plays only while `playing` (on screen, or hovered for rows); otherwise
+ * it rests on the first slide. Images hold for SLIDE_MS; a video plays through
+ * once and then hands over (a lone video loops). Design rule: animations run
+ * for every visitor; OS settings such as Reduce Motion don't switch them off.
  */
 function Slides({
   media, title, playing, dots = false, zoom = false,
@@ -117,7 +119,7 @@ function Slides({
 }) {
   const live = playing;
   const [index, setIndex] = useState(0);
-  /** The slide being turned away (on top of `index`) while a turn runs */
+  /** The outgoing slide, kept visible under `index` while the wipe runs */
   const [turning, setTurning] = useState<number | null>(null);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
   const pages = useRef<(HTMLSpanElement | null)[]>([]);
@@ -145,32 +147,30 @@ function Slides({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, many, index, media]);
 
-  // The page turn itself: the old slide turns over diagonally and darkens
-  // as it goes; the new slide underneath starts in its shadow and brightens.
-  useEffect(() => {
+  // The wipe: the incoming slide's clip opens from the right edge to the left
+  // while it settles from 1.08x; the outgoing slide eases back to 0.96x and
+  // darkens, so the new one reads as arriving on top. Layout effect, so the
+  // incoming slide is clipped before its first paint (no one-frame flash).
+  useLayoutEffect(() => {
     if (turning === null) return;
-    const page = pages.current[turning];
-    const pageShade = shades.current[turning];
-    const underShade = shades.current[index];
-    if (!page) { setTurning(null); return; }
-    // Fold line = the diagonal from top-left to bottom-right, so the top-right
-    // corner lifts first and the page turns over toward the bottom-left.
-    const axis = `${page.offsetWidth}, ${page.offsetHeight}, 0`;
-    const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: "cubic-bezier(0.45,0.05,0.25,1)", fill: "forwards" };
+    const incoming = pages.current[index];
+    const outgoing = pages.current[turning];
+    const outShade = shades.current[turning];
+    if (!incoming || !outgoing) { setTurning(null); return; }
+    const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: E, fill: "forwards" };
     const anims = [
-      page.animate(
+      incoming.animate(
         [
-          { transform: `rotate3d(${axis}, 0deg)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
-          { transform: `rotate3d(${axis}, 60deg)`, boxShadow: "-18px 18px 40px rgba(0,0,0,0.35)", offset: 0.45 },
-          { transform: `rotate3d(${axis}, 180deg)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+          { clipPath: "inset(0 0 0 100%)", transform: "scale(1.08)" },
+          { clipPath: "inset(0 0 0 0%)", transform: "scale(1)" },
         ],
         opts,
       ),
-      pageShade?.animate([{ opacity: 0 }, { opacity: 0.55 }], opts),
-      underShade?.animate([{ opacity: 0.6 }, { opacity: 0 }], opts),
+      outgoing.animate([{ transform: "scale(1)" }, { transform: "scale(0.96)" }], opts),
+      outShade?.animate([{ opacity: 0 }, { opacity: 0.6 }], opts),
     ];
     anims[0]!.onfinish = () => setTurning(null);
-    return () => anims.forEach((a) => a?.cancel());
+    return () => anims.forEach((x) => x?.cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turning]);
 
@@ -191,7 +191,7 @@ function Slides({
 
   return (
     <>
-      <span className="absolute inset-0" style={{ perspective: "1200px" }}>
+      <span className="absolute inset-0 overflow-hidden bg-black">
         {media.map((url, i) => {
           const on = i === index;
           const turningAway = i === turning;
@@ -202,10 +202,7 @@ function Slides({
               ref={(el) => { pages.current[i] = el; }}
               className="absolute inset-0 overflow-hidden"
               style={{
-                transformOrigin: "center",
-                backfaceVisibility: "hidden",
-                WebkitBackfaceVisibility: "hidden",
-                zIndex: turningAway ? 2 : on ? 1 : 0,
+                zIndex: on ? 2 : turningAway ? 1 : 0,
                 opacity: on || turningAway ? 1 : 0,
               }}
             >
@@ -230,11 +227,11 @@ function Slides({
                   className={mediaCls}
                 />
               )}
-              {/* Shading: darkens a page as it turns, and the page underneath while it's covered */}
+              {/* Dims the outgoing slide while the next one wipes in over it */}
               <span
                 ref={(el) => { shades.current[i] = el; }}
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-linear-to-bl from-black/10 via-black/30 to-black/70 opacity-0"
+                className="pointer-events-none absolute inset-0 bg-black opacity-0"
               />
             </span>
           );

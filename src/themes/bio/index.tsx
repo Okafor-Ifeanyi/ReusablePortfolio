@@ -12,6 +12,7 @@ import { ThemeProvider } from "./components/theme.provider";
 import type { ThemeProps } from "@/lib/themes";
 import type { PortfolioData } from "@/lib/queries/portfolio";
 import { sortByTimeline, sortExperiencesNewestFirst } from "@/lib/utils";
+import { cvHref } from "@/lib/cv";
 import "./bio.css";
 
 // Serialisable shapes passed to client components (no Date objects)
@@ -118,7 +119,8 @@ function serialize(portfolio: PortfolioData) {
         openToWork: portfolio.hero.openToWork,
         ctaLabel: portfolio.hero.ctaLabel,
         ctaUrl: portfolio.hero.ctaUrl,
-        cvUrl: portfolio.hero.cvUrl,
+        // Served through our own route so it arrives as a named PDF, not a raw blob
+        cvUrl: portfolio.hero.cvUrl ? cvHref(portfolio.user.username) : null,
       }
     : null;
 

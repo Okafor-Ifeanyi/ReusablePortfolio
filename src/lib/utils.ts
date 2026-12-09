@@ -90,17 +90,6 @@ export function sortExperiencesNewestFirst<
   })
 }
 
-/**
- * Turns a Cloudinary URL into one that downloads rather than opens in a tab.
- * The HTML `download` attribute is ignored cross-origin, so the browser needs
- * Cloudinary to send `Content-Disposition: attachment` — which `fl_attachment`
- * does. Non-Cloudinary URLs (a user-pasted link) are returned untouched.
- */
-export function toDownloadUrl(url: string): string {
-  if (!url.includes('res.cloudinary.com') || url.includes('/fl_attachment')) return url
-  return url.replace('/upload/', '/upload/fl_attachment/')
-}
-
 /** Leading list marker the user may have typed themselves: "- ", "• ", "1. ", "2) " */
 const LIST_MARKER = /^\s*(?:[-*•·–—]\s*|\d+[.)]\s+)/
 

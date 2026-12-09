@@ -10,9 +10,11 @@ const APP_SUBDOMAINS = new Set(['folio', 'www', 'app', 'api'])
 const isProtectedRoute  = createRouteMatcher(['/dashboard(.*)'])
 const isPublicOnlyRoute = createRouteMatcher(['/', '/login(.*)', '/register(.*)'])
 const isWebhookRoute    = createRouteMatcher(['/api/webhooks(.*)'])
+// Public CV files: same URL on the app, portfolio subdomains and custom domains
+const isCvRoute         = createRouteMatcher(['/api/cv/(.*)'])
 
 const handler = clerkMiddleware(async (auth, req) => {
-  if (isWebhookRoute(req)) return
+  if (isWebhookRoute(req) || isCvRoute(req)) return
 
   const host = req.headers.get('host') ?? ''
   const url = req.nextUrl.clone()

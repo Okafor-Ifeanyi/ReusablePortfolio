@@ -41,6 +41,25 @@ const CV_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]
 
+const CV_EXT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+}
+
+/** "Jane Doe CV.pdf" → "Jane-Doe-CV-k3x9a2.pdf" (unique, always ends in the real extension). */
+function documentPublicId(fileName: string, mime: string): string {
+  const base = fileName
+    .replace(/\.[^.]+$/, '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'cv'
+  const suffix = Math.random().toString(36).slice(2, 8)
+  return `${base}-${suffix}.${CV_EXT[mime]}`
+}
+
 /**
  * Uploads a CV/résumé. Documents go up as `raw` rather than through the image
  * pipeline, so the file is served back byte-for-byte instead of being
@@ -72,10 +91,10 @@ export async function uploadDocument(
     const result = await cloudinary.uploader.upload(dataUri, {
       folder: 'portfolio/documents',
       resource_type: 'raw',
-      // Keeps the original filename in the URL, so the browser's download
-      // dialog shows "Jane-Doe-CV.pdf" rather than a random public id.
-      use_filename: true,
-      unique_filename: true,
+      // Raw files keep their extension only if it's part of the public id.
+      // A data URI has no filename, so without this the file was stored as
+      // e.g. "axny3cetbmtlxg7pzrx5" and served as an unnamed octet-stream.
+      public_id: documentPublicId(file.name, file.type),
     })
     return { url: result.secure_url, name: file.name }
   } catch (err) {

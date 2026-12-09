@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
-import { truncate, toDownloadUrl, splitLines, toParagraphs } from "../../../lib/utils";
+import { truncate, splitLines, toParagraphs } from "../../../lib/utils";
 import { useTheme } from "./theme.provider";
 import type { BioHero } from "../index";
 import { onSplashDone } from "../splash";
@@ -302,7 +302,7 @@ export default function Hero({
 
             {cvUrl && (
               <a
-                href={toDownloadUrl(cvUrl)}
+                href={cvUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center rounded-sm tracking-design transition-all duration-200

@@ -11,7 +11,7 @@ import { cvFileName, sniffDocumentType } from '@/lib/cv'
  * saves a file with no `.pdf` and the visitor's computer can't open it.
  * This route fetches the stored file, works out what it really is from its
  * first bytes, and returns it with the right Content-Type and a readable
- * filename ("Jane-Doe-CV.pdf"), shown in the browser's PDF viewer.
+ * filename ("Jane-Doe-CV.pdf"), as a download.
  */
 export async function GET(
   _req: NextRequest,
@@ -48,9 +48,9 @@ export async function GET(
     headers: {
       'Content-Type': type.mime,
       'Content-Length': String(bytes.byteLength),
-      // PDFs open in the browser's viewer; Word files can't be shown inline,
-      // so they download. Both carry a real name and extension.
-      'Content-Disposition': `${type.ext === 'pdf' ? 'inline' : 'attachment'}; filename="${fileName}"`,
+      // Always a download (the button says "Download CV"), saved under a
+      // real name and extension.
+      'Content-Disposition': `attachment; filename="${fileName}"`,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
     },

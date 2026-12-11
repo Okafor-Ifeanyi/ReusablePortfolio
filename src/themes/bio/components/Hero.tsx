@@ -303,8 +303,7 @@ export default function Hero({
             {cvUrl && (
               <a
                 href={cvUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                download
                 className="inline-flex items-center justify-center rounded-sm tracking-design transition-all duration-200
                   border border-light-text text-light-text hover:bg-light-text/5
                   dark:border-accent-light dark:text-accent-light dark:hover:bg-accent-light/10

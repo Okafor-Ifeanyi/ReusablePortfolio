@@ -72,7 +72,9 @@ function TechTag({ label, flip = false }: { label: string; flip?: boolean }) {
 /** How long each image stays up in a slideshow */
 const SLIDE_MS = 3500;
 /** How long one wipe between slides takes */
-const TURN_MS = 1100;
+const TURN_MS = 1200;
+/** The hero curtain's in-out ease, so the slides open the way the headline does */
+const CURTAIN_E = "cubic-bezier(0.65,0,0.35,1)";
 
 /** True on touch screens (no hover), where rows can't play on hover */
 function useNoHover() {
@@ -124,6 +126,8 @@ function Slides({
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
   const pages = useRef<(HTMLSpanElement | null)[]>([]);
   const shades = useRef<(HTMLSpanElement | null)[]>([]);
+  const brackets = useRef<(HTMLSpanElement | null)[]>([null, null]);
+  const bracketFade = useRef<HTMLSpanElement>(null);
   const many = media.length > 1;
   const indexRef = useRef(0);
   indexRef.current = index;
@@ -147,27 +151,38 @@ function Slides({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, many, index, media]);
 
-  // The wipe: the incoming slide's clip opens from the right edge to the left
-  // while it settles from 1.08x; the outgoing slide eases back to 0.96x and
-  // darkens, so the new one reads as arriving on top. Layout effect, so the
-  // incoming slide is clipped before its first paint (no one-frame flash).
+  // The hero's bracket curtain, on the slides: a "{ }" pair meets at the
+  // centre and parts to the edges, opening the next slide between them (the
+  // same centre-out clip and in-out ease as the hero headline). The outgoing
+  // slide eases back and darkens on both sides as the opening grows. An
+  // in-out curve, so the movement is visible the whole way, not a snap.
+  // Layout effect, so the incoming slide is clipped before its first paint.
   useLayoutEffect(() => {
     if (turning === null) return;
     const incoming = pages.current[index];
     const outgoing = pages.current[turning];
     const outShade = shades.current[turning];
     if (!incoming || !outgoing) { setTurning(null); return; }
-    const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: E, fill: "forwards" };
+    const opts: KeyframeAnimationOptions = { duration: TURN_MS, easing: CURTAIN_E, fill: "forwards" };
+    const fade: KeyframeAnimationOptions = { duration: TURN_MS, easing: "linear", fill: "forwards" };
+    const [l, r] = brackets.current;
     const anims = [
       incoming.animate(
         [
-          { clipPath: "inset(0 0 0 100%)", transform: "scale(1.08)" },
-          { clipPath: "inset(0 0 0 0%)", transform: "scale(1)" },
+          { clipPath: "inset(0 50% 0 50%)", transform: "scale(1.06)" },
+          { clipPath: "inset(0 0% 0 0%)", transform: "scale(1)" },
         ],
         opts,
       ),
-      outgoing.animate([{ transform: "scale(1)" }, { transform: "scale(0.96)" }], opts),
-      outShade?.animate([{ opacity: 0 }, { opacity: 0.6 }], opts),
+      outgoing.animate([{ transform: "scale(1)" }, { transform: "scale(0.97)" }], opts),
+      outShade?.animate([{ opacity: 0 }, { opacity: 0.55 }], opts),
+      // Brackets ride the edges of the opening, then fade as they reach the frame
+      l?.animate([{ left: "50%" }, { left: "0%" }], opts),
+      r?.animate([{ left: "50%" }, { left: "100%" }], opts),
+      bracketFade.current?.animate(
+        [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
+        fade,
+      ),
     ];
     anims[0]!.onfinish = () => setTurning(null);
     return () => anims.forEach((x) => x?.cancel());
@@ -237,6 +252,30 @@ function Slides({
           );
         })}
       </span>
+      {many && (
+        <span
+          ref={bracketFade}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[3] opacity-0 font-power text-[#B4B4BA] leading-none"
+          style={{ containerType: "size" }}
+        >
+          {[0, 1].map((side) => (
+            <span
+              key={side}
+              ref={(el) => { brackets.current[side] = el; }}
+              className="absolute top-1/2"
+              style={{
+                left: "50%",
+                fontSize: "clamp(18px, 42cqh, 120px)",
+                transform: `translate(${side === 0 ? "calc(-100% - 0.08em)" : "0.08em"}, -54%)`,
+                textShadow: "0 2px 18px rgba(0,0,0,0.45)",
+              }}
+            >
+              {side === 0 ? "{" : "}"}
+            </span>
+          ))}
+        </span>
+      )}
       {dots && many && (
         <span aria-hidden className="absolute z-10 bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/35 backdrop-blur-sm">
           {media.map((url, i) => (

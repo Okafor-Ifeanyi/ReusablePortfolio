@@ -1,11 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-
-const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'ifeanyiokafor.com'
-
-// Subdomains that belong to the app itself — never treated as portfolio slugs
-const APP_SUBDOMAINS = new Set(['folio', 'www', 'app', 'api'])
+import { APP_SUBDOMAINS, BASE_DOMAIN } from '@/lib/hosts'
 
 const isProtectedRoute  = createRouteMatcher(['/dashboard(.*)'])
 const isPublicOnlyRoute = createRouteMatcher(['/', '/login(.*)', '/register(.*)'])
@@ -48,7 +44,8 @@ const handler = clerkMiddleware(async (auth, req) => {
       return NextResponse.rewrite(url)
     }
 
-    return new NextResponse(null, { status: 404 })
+    // No portfolio on this subdomain: send visitors to Folio instead of a 404
+    return NextResponse.redirect(`https://folio.${BASE_DOMAIN}/`)
   }
 
   // ── Custom domain routing: johndoe.com → /{username} ──

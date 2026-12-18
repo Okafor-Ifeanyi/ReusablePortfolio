@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getPortfolioByUsername } from '@/lib/queries/portfolio'
 import { THEME_REGISTRY, isThemeUnderRepair } from '@/lib/themes'
 import { UnderRepair } from '@/components/UnderRepair'
@@ -54,7 +54,8 @@ export default async function UsernamePage({
   const { username } = await params
   const portfolio = await getPortfolio(username)
 
-  if (!portfolio) notFound()
+  // Unknown username (a mistyped or old link): go to the Folio home page, not a 404
+  if (!portfolio) redirect('/')
 
   if (isThemeUnderRepair(portfolio.theme.slug)) return <UnderRepair themeName={portfolio.theme.name} />
 

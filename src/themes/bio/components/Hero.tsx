@@ -5,6 +5,7 @@ import { truncate, splitLines, toParagraphs } from "../../../lib/utils";
 import { useTheme } from "./theme.provider";
 import type { BioHero } from "../index";
 import { onSplashDone } from "../splash";
+import Magnetic from "./Magnetic";
 
 const E  = "cubic-bezier(0.16,1,0.3,1)";
 const SP = "cubic-bezier(0.34,1.4,0.64,1)";
@@ -279,7 +280,7 @@ export default function Hero({
               animation: anim("bio-scale-up", "0.8s", "0.38s", SP),
             }}
           >
-            <a
+            <Magnetic
               href={ctaHref}
               onClick={(e) => {
                 if (ctaHref === "#projects") {
@@ -287,7 +288,7 @@ export default function Hero({
                   scrollToProjects();
                 }
               }}
-              className="inline-flex items-center justify-center rounded-sm tracking-design transition-all duration-200
+              className="inline-flex items-center justify-center rounded-sm tracking-design
                 bg-light-text text-light-bg hover:bg-light-text/90
                 dark:bg-accent-light dark:text-dark-bg dark:hover:bg-accent-light/90
                 font-power"
@@ -298,13 +299,13 @@ export default function Hero({
               }}
             >
               {ctaLabel}
-            </a>
+            </Magnetic>
 
             {cvUrl && (
-              <a
+              <Magnetic
                 href={cvUrl}
                 download
-                className="inline-flex items-center justify-center rounded-sm tracking-design transition-all duration-200
+                className="inline-flex items-center justify-center rounded-sm tracking-design
                   border border-light-text text-light-text hover:bg-light-text/5
                   dark:border-accent-light dark:text-accent-light dark:hover:bg-accent-light/10
                   font-power"
@@ -315,7 +316,7 @@ export default function Hero({
                 }}
               >
                 Download CV
-              </a>
+              </Magnetic>
             )}
           </div>
         </div>

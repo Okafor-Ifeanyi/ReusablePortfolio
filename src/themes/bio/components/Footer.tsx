@@ -2,6 +2,7 @@
 
 import React, { useRef, useEffect, useState } from "react";
 import type { BioLink } from "../index";
+import Wordmark from "./Wordmark";
 
 const E  = "cubic-bezier(0.16,1,0.3,1)";
 const SP = "cubic-bezier(0.34,1.56,0.64,1)";
@@ -83,7 +84,7 @@ export default function Footer({
   return (
     <footer
       ref={footerRef}
-      className="bg-[#08080E] border-t border-[#FFFCF2] w-full"
+      className="bg-[#08080E] border-t border-[#FFFCF2] w-full overflow-hidden"
     >
       <div className="flex flex-col items-center justify-center py-10 sm:py-12 px-6 gap-6 w-full">
         {/* Contact heading */}
@@ -162,6 +163,9 @@ export default function Footer({
           © {year} {name}. All rights reserved.
         </p>
       </div>
+
+      {/* Big name across the full width, bleeding off the bottom edge */}
+      {fullName && <Wordmark name={fullName} />}
     </footer>
   );
 }
